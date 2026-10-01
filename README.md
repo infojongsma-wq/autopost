@@ -62,6 +62,8 @@ publiceren.
   Ctrl+Shift+Z).
 - **Bekijken** — de tijdlijn schermvullend, zoals het publiek hem straks ziet.
   Escape sluit hem weer.
+- **Help** — de gebruiksaanwijzing in de editor zelf: de werkwijze, het
+  publiceren, de eenmalige inrichting en de sneltoetsen.
 - **Opslaan en openen** — als bestand op je eigen computer (Ctrl+S), of onder
   een andere naam met *Opslaan als…* (Ctrl+Shift+S). De naam boven in de balk
   bepaalt hoe het bestand gaat heten; sla je op zonder naam, dan wordt er eerst
