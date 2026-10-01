@@ -4,6 +4,7 @@ import { orderedCards } from '../model/doc'
 import { axisLabels as maakAsLabels, sameDay } from '../model/dates'
 import { afgeleid } from '../model/palette'
 import { VerticalPlayer } from './VerticalPlayer'
+import { HorizontalPlayer } from './HorizontalPlayer'
 import '../styles/player.css'
 
 interface Props {
@@ -55,6 +56,21 @@ export function Player({ doc, focusCardId }: Props) {
   }
 
   switch (doc.settings.form) {
+    // 'filmstrip' en 'horizontal' zijn in de praktijk één vorm gebleken; een
+    // ouder bestand met de ene naam krijgt gewoon de speler van de andere.
+    case 'filmstrip':
+    case 'horizontal':
+      return (
+        <HorizontalPlayer
+          cards={cards}
+          axisLabels={asLabels}
+          axisIndex={asIndex}
+          showTime={showTime}
+          settings={doc.settings}
+          theme={doc.theme}
+          focusCardId={focusCardId}
+        />
+      )
     case 'vertical':
     default:
       return (

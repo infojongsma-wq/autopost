@@ -36,6 +36,12 @@ publiceren.
 - **Verticaal scrollen met duw-overgang** — de kaarten duwen elkaar omhoog,
   zoals de overgang 'duwen' in PowerPoint. Loslaten betekent altijd op een
   hele kaart landen; het verhaal blijft nooit tussen twee kaarten in hangen.
+- **Of als filmstrip** — dezelfde kaarten naast elkaar; de lezer bladert
+  zijwaarts met vegen, het muiswiel, de pijlknoppen of de as. Wisselen van
+  vorm is één klik in het Tijdlijn-paneel en raakt de inhoud niet aan: een
+  verticale tijdlijn zet je om zonder iets opnieuw in te voeren, en net zo
+  makkelijk weer terug. In deze vorm ligt de as boven of onder; op een smal
+  scherm reist één datumchipje mee in plaats van alle datums naast elkaar.
 - **Citaat in drie vormen** — *over de foto*: de foto wordt gedimd om de tekst
   leesbaar te houden. *In een kader*: de foto blijft vol in kleur en het citaat
   krijgt een eigen vlak dat je over de foto versleept, zodat het gezicht waar
@@ -235,6 +241,6 @@ voorbeeld vertraagt het openen van de editor niet.
 
 ## Nog niet gebouwd
 
-De vijf andere tijdlijnvormen (filmstrip, duo-cards, magazine, headlines,
-horizontaal), links in de lopende tekst, knoppen onder de tekst, hoofdstukken,
-het inklappen van lege perioden, en video.
+De drie andere tijdlijnvormen (duo-cards, magazine, headlines), links in de
+lopende tekst, knoppen onder de tekst, hoofdstukken, het inklappen van lege
+perioden, en video.

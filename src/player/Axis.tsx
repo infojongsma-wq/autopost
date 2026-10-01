@@ -88,6 +88,23 @@ export function Axis({
             )
           })}
         </ol>
+
+        {/* Op een smal scherm passen de datums niet naast elkaar langs een
+            horizontale as; dan verdwijnen de labels en reist dit chipje mee
+            met het actieve moment. Alleen zichtbaar via de containerregels
+            in de opmaak. De klem houdt hem binnen de band, ook bij de
+            eerste en de laatste stop. */}
+        {horizontaal && labels[actief] && (
+          <span
+            className="ax-chipdatum"
+            aria-hidden="true"
+            style={{
+              left: `clamp(56px, ${labels.length > 1 ? (actief / (labels.length - 1)) * 100 : 50}%, calc(100% - 56px))`,
+            }}
+          >
+            {labels[actief]}
+          </span>
+        )}
       </div>
     </nav>
   )

@@ -276,7 +276,7 @@ export function VerticalPlayer({
  * de vorige. Tussen twee kaarten wordt lineair gemengd, zodat de voortgangsbalk
  * meeschuift met de duw-overgang.
  */
-function asPositieVoor(progress: number, axisIndex: number[]): number {
+export function asPositieVoor(progress: number, axisIndex: number[]): number {
   if (axisIndex.length === 0) return 0
 
   const stopVan = (i: number): number => {
