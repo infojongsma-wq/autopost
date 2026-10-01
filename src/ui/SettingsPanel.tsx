@@ -18,13 +18,20 @@ interface Props {
   onTheme: (patch: Partial<Theme>) => void
 }
 
+// Filmstrip en horizontaal bleken in de praktijk dezelfde vorm; ze staan hier
+// als één knop. Wisselen van vorm raakt de inhoud niet aan: het document
+// blijft hetzelfde, alleen de weergave verandert.
 const VORMEN: { value: TimelineForm; label: string; title: string; klaar: boolean }[] = [
   { value: 'vertical', label: 'Verticaal', title: 'Kaarten duwen elkaar omhoog', klaar: true },
-  { value: 'filmstrip', label: 'Filmstrip', title: 'Nog niet gebouwd', klaar: false },
+  {
+    value: 'horizontal',
+    label: 'Filmstrip',
+    title: 'De kaarten naast elkaar; de lezer bladert zijwaarts',
+    klaar: true,
+  },
   { value: 'duo', label: 'Duo-cards', title: 'Nog niet gebouwd', klaar: false },
   { value: 'magazine', label: 'Magazine', title: 'Nog niet gebouwd', klaar: false },
   { value: 'headlines', label: 'Headlines', title: 'Nog niet gebouwd', klaar: false },
-  { value: 'horizontal', label: 'Horizontaal', title: 'Nog niet gebouwd', klaar: false },
 ]
 
 const ASSEN: { value: AxisPosition; label: string; title: string }[] = [
@@ -35,7 +42,17 @@ const ASSEN: { value: AxisPosition; label: string; title: string }[] = [
   { value: 'hidden', label: 'Verborgen', title: 'Geen as tonen' },
 ]
 
+/** In de filmstrip ligt de as langs de strip: boven, onder of verborgen. */
+const ASSEN_HORIZONTAAL = ASSEN.filter((a) => a.value !== 'left' && a.value !== 'right')
+
 export function SettingsPanel({ settings, theme, onSettings, onTheme }: Props) {
+  const horizontaal = settings.form === 'horizontal' || settings.form === 'filmstrip'
+  // Een van verticaal meegenomen links/rechts-instelling verandert niet van
+  // waarde, maar wordt in deze vorm als 'onder' getoond en afgespeeld.
+  const getoondeAs: AxisPosition =
+    horizontaal && (settings.axis === 'left' || settings.axis === 'right')
+      ? 'bottom'
+      : settings.axis
   const tekstOordeel = contrastVerdict(contrastRatio(theme.text, theme.background))
   const accentOordeel = contrastVerdict(contrastRatio(theme.accent, theme.background))
   const extra = afgeleid(theme)
@@ -67,12 +84,16 @@ export function SettingsPanel({ settings, theme, onSettings, onTheme }: Props) {
       <section className="settings-block">
         <h3 className="panel-h3">Navigatie</h3>
 
-        <Field group label="Waar staat de tijdlijn">
+        <Field
+          group
+          label="Waar staat de tijdlijn"
+          hint={horizontaal ? 'In de filmstrip ligt de as langs de strip: boven of onder.' : undefined}
+        >
           <Segmented
             label="Positie van de as"
-            value={settings.axis}
+            value={getoondeAs}
             onChange={(v) => onSettings({ axis: v })}
-            options={ASSEN}
+            options={horizontaal ? ASSEN_HORIZONTAAL : ASSEN}
           />
         </Field>
 

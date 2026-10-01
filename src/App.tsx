@@ -7,11 +7,20 @@ import {
   clearAutosave,
   loadAutosave,
   openFromFile,
+  bewaarBestand,
   safeFileName,
   saveToFile,
 } from './model/storage'
 import { demoDoc } from './model/demo'
-import { embedCode, exportEmbed } from './model/embed'
+import { embedCode, maakEmbed } from './model/embed'
+import {
+  bewaarPublicatieadres,
+  kanInMapPubliceren,
+  leesPublicatieadres,
+  onthoudenMapNaam,
+  publiceerInMap,
+  vergeetMap,
+} from './model/publicatie'
 import { CardList } from './ui/CardList'
 import { CardForm } from './ui/CardForm'
 import { SettingsPanel } from './ui/SettingsPanel'
@@ -46,8 +55,14 @@ export function App() {
   )
   const [tab, setTab] = useState<Tab>('inhoud')
   const [bekijk, setBekijk] = useState(false)
-  /** De iframe-code na een geslaagde export; null = dialoog dicht. */
-  const [embed, setEmbed] = useState<string | null>(null)
+  /** Het gebouwde embed-bestand; null = dialoog dicht. */
+  const [embed, setEmbed] = useState<{ bestandsnaam: string; html: string } | null>(null)
+  /** Wat er met het bestand gebeurd is: in de map gezet, gedownload, of fout. */
+  const [embedStatus, setEmbedStatus] = useState<string | null>(null)
+  /** De naam van de onthouden publicatiemap, voor op de knop. */
+  const [mapNaam, setMapNaam] = useState<string | null>(null)
+  /** Het adres van de tijdlijnenmap op de site; maakt de iframe-code af. */
+  const [basisUrl, setBasisUrl] = useState(() => leesPublicatieadres())
   /** Vraagt om een naam. Onthoudt wat er daarna moet gebeuren, zodat 'Opslaan'
    *  op een naamloze tijdlijn niet doodloopt maar eerst de naam vraagt en dan
    *  alsnog opslaat. */
@@ -214,14 +229,43 @@ export function App() {
   const exporteer = useCallback(
     async (welk: TimelineDoc = doc) => {
       try {
-        await exportEmbed(welk)
-        setEmbed(embedCode(welk))
+        // Het bestand wordt hier alvast gebouwd; de dialoog kiest daarna wat
+        // ermee gebeurt — in de map zetten of downloaden.
+        const gebouwd = await maakEmbed(welk)
+        setEmbedStatus(null)
+        setEmbed(gebouwd)
+        setMapNaam(await onthoudenMapNaam().catch(() => null))
       } catch (e) {
         setMelding(e instanceof Error ? e.message : 'Het exporteren is niet gelukt.')
       }
     },
     [doc],
   )
+
+  const publiceer = useCallback(async () => {
+    if (!embed) return
+    const uitkomst = await publiceerInMap(embed.bestandsnaam, embed.html)
+    if (uitkomst.ok) {
+      setMapNaam(uitkomst.map)
+      setEmbedStatus(`Staat in de map “${uitkomst.map}” als ${embed.bestandsnaam}.`)
+    } else if (uitkomst.reden === 'geweigerd') {
+      setEmbedStatus('De browser kreeg geen toestemming om in de map te schrijven. Kies de map opnieuw, of download het bestand.')
+    } else if (uitkomst.reden === 'mislukt') {
+      setEmbedStatus('Het schrijven in de map is niet gelukt. Download het bestand als uitweg.')
+    }
+    // Geannuleerd: de kiezer weggeklikt. Dat is een keuze, geen melding waard.
+  }, [embed])
+
+  const downloadEmbed = useCallback(async () => {
+    if (!embed) return
+    await bewaarBestand(embed.bestandsnaam, embed.html, 'text/html')
+    setEmbedStatus(`${embed.bestandsnaam} staat in je downloads.`)
+  }, [embed])
+
+  const andereMap = useCallback(async () => {
+    await vergeetMap()
+    setMapNaam(null)
+  }, [])
 
   /** Opent de naamvraag; met een naam die er al is als beginwaarde. */
   const vraag = useCallback(
@@ -514,23 +558,59 @@ export function App() {
           tabIndex={-1}
         >
           <div className="embed-doos">
-            <h2 className="embed-kop">Het bestand staat in je downloads</h2>
+            <h2 className="embed-kop">De tijdlijn op de site zetten</h2>
             <p className="embed-uitleg">
-              Eén HTML-bestand met alles erin: de tijdlijn, je foto's en de fonts. Er
-              hoeft niets naast te staan.
+              Eén HTML-bestand met alles erin: de tijdlijn, je foto's en de fonts. In
+              de tijdlijnenmap zetten is publiceren; dezelfde naam nog eens
+              publiceren vervangt de oude versie.
             </p>
-            <ol className="embed-stappen">
-              <li>Zet het bestand op de webserver, bijvoorbeeld in een map <code>/tijdlijnen/</code>.</li>
-              <li>Vul dat adres hieronder in bij <code>src</code>.</li>
-              <li>Plak deze regels in het artikel.</li>
-            </ol>
+
+            <div className="embed-acties">
+              {kanInMapPubliceren() && (
+                <Button onClick={() => void publiceer()} variant="primary">
+                  {mapNaam ? `Zet in de map “${mapNaam}”` : 'Zet in de tijdlijnenmap…'}
+                </Button>
+              )}
+              <Button onClick={() => void downloadEmbed()}>Download het bestand</Button>
+              {mapNaam && (
+                <button type="button" className="embed-andere" onClick={() => void andereMap()}>
+                  andere map kiezen
+                </button>
+              )}
+            </div>
+            {kanInMapPubliceren() && !mapNaam && (
+              <p className="embed-hint-zacht">
+                De eerste keer wijs je de map aan die ICT heeft klaargezet; daarna is
+                het één klik. Downloaden is voor wie het bestand zelf naar ICT stuurt.
+              </p>
+            )}
+            {embedStatus && <p className="embed-status">{embedStatus}</p>}
+
+            <label className="embed-veld">
+              <span>Adres van de tijdlijnenmap op de site</span>
+              <input
+                className="inp"
+                value={basisUrl}
+                placeholder="https://rtvoost.nl/tijdlijnen"
+                onChange={(e) => {
+                  setBasisUrl(e.target.value)
+                  bewaarPublicatieadres(e.target.value)
+                }}
+              />
+              <span className="fld-hint">
+                Vraag dit adres één keer aan je ICT-er — het hoort bij de map
+                hierboven. De editor onthoudt het, en de code hieronder is dan
+                meteen compleet.
+              </span>
+            </label>
+
             <textarea
               className="embed-code"
               readOnly
               rows={6}
-              value={embed}
+              value={embedCode(doc, basisUrl)}
               ref={codeRef}
-              aria-label="Code om te plakken"
+              aria-label="Code om in het artikel te plakken"
             />
             {kopieerHint && <p className="embed-hint-fout">{kopieerHint}</p>}
             <div className="embed-knoppen">
@@ -549,7 +629,6 @@ export function App() {
           </div>
         </div>
       )}
-
       <div className="workspace">
         <aside className="panel panel-left">
           <CardList

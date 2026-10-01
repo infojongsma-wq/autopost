@@ -96,6 +96,15 @@ leeg tijdlijnbestand op die plek scheelt ~2,3 MB in `dist/`.
 
 ## Gepubliceerde tijdlijnen
 
+**De eenvoudigste inrichting vraagt geen server en geen database:** één map
+die de webserver publiek serveert (bijvoorbeeld `/tijdlijnen/` →
+`https://rtvoost.nl/tijdlijnen/`) en die op de redactie-pc's bereikbaar is,
+bijvoorbeeld als gekoppelde netwerkschijf. De editor schrijft er dan
+rechtstreeks in: de redacteur wijst de map één keer aan in de browser
+(File System Access API; Chrome en Edge) en publiceert daarna met één klik.
+Zelfde bestandsnaam = nieuwe versie. Zonder zo'n map werkt de downloadknop en
+zet iemand de bestanden met de hand neer.
+
 De editor exporteert een tijdlijn als één zelfstandig HTML-bestand van
 ongeveer 1,5 tot 2 MB, afhankelijk van het aantal foto's. Daar zit alles in:
 de speler, de teksten, de foto's als `data:`-URL en de fonts. **Nul
@@ -110,7 +119,7 @@ een artikel gehaald:
   src="https://rtvoost.nl/tijdlijnen/de-wolf-in-overijssel.html"
   title="Tijdlijn: De wolf in Overijssel"
   loading="lazy"
-  style="width:100%; aspect-ratio:16/9; min-height:520px; border:0;"
+  style="width:100%; aspect-ratio:16/10; min-height:520px; border:0;"
 ></iframe>
 ```
 

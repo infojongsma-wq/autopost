@@ -36,6 +36,12 @@ publiceren.
 - **Verticaal scrollen met duw-overgang** — de kaarten duwen elkaar omhoog,
   zoals de overgang 'duwen' in PowerPoint. Loslaten betekent altijd op een
   hele kaart landen; het verhaal blijft nooit tussen twee kaarten in hangen.
+- **Of als filmstrip** — dezelfde kaarten naast elkaar; de lezer bladert
+  zijwaarts met vegen, het muiswiel, de pijlknoppen of de as. Wisselen van
+  vorm is één klik in het Tijdlijn-paneel en raakt de inhoud niet aan: een
+  verticale tijdlijn zet je om zonder iets opnieuw in te voeren, en net zo
+  makkelijk weer terug. In deze vorm ligt de as boven of onder; op een smal
+  scherm reist één datumchipje mee in plaats van alle datums naast elkaar.
 - **Citaat in drie vormen** — *over de foto*: de foto wordt gedimd om de tekst
   leesbaar te houden. *In een kader*: de foto blijft vol in kleur en het citaat
   krijgt een eigen vlak dat je over de foto versleept, zodat het gezicht waar
@@ -68,19 +74,34 @@ publiceren.
 
 ## Een tijdlijn op de site zetten
 
-De knop **Embed** in de editor levert één HTML-bestand op, vernoemd naar je
-tijdlijn — bijvoorbeeld `de-wolf-in-overijssel.html`. Daar zit alles in wat
-nodig is om hem te tonen, dus hij kan los op elke webserver staan.
+De knop **Embed** bouwt één HTML-bestand, vernoemd naar je tijdlijn —
+bijvoorbeeld `droogte-in-overijssel.html`. Daar zit alles in wat nodig is om
+hem te tonen, dus hij kan los op elke webserver staan. De dialoog biedt twee
+wegen:
 
-1. Zet het bestand op de webserver, bijvoorbeeld in een map `/tijdlijnen/`.
-2. Plak dit in het artikel, met dat adres erin:
+**Zet in de tijdlijnenmap** — de eenvoudige werkwijze, zonder server of
+database. ICT zet één map klaar die door de webserver wordt geserveerd en die
+op de redactie-pc's bereikbaar is (bijvoorbeeld als netwerkschijf). De eerste
+keer wijs je die map aan; daarna is publiceren één klik. Dezelfde tijdlijn
+nog eens publiceren vervangt de oude versie. Werkt in Chrome en Edge; andere
+browsers gebruiken de downloadknop.
+
+**Download het bestand** — voor wie het zelf naar ICT stuurt, of een andere
+browser gebruikt.
+
+Vul in de dialoog één keer het adres van de tijdlijnenmap in (vraag het aan
+ICT, bijvoorbeeld `https://rtvoost.nl/tijdlijnen`); de editor onthoudt het en
+de embed-code is dan meteen compleet om te plakken:
+
+1. Publiceer (of laat ICT het bestand in de map zetten).
+2. Plak dit in het artikel:
 
 ```html
 <iframe
   src="https://rtvoost.nl/tijdlijnen/de-wolf-in-overijssel.html"
   title="Tijdlijn: De wolf in Overijssel"
   loading="lazy"
-  style="width:100%; aspect-ratio:16/9; min-height:520px; border:0;"
+  style="width:100%; aspect-ratio:16/10; min-height:520px; border:0;"
 ></iframe>
 ```
 
@@ -235,6 +256,6 @@ voorbeeld vertraagt het openen van de editor niet.
 
 ## Nog niet gebouwd
 
-De vijf andere tijdlijnvormen (filmstrip, duo-cards, magazine, headlines,
-horizontaal), links in de lopende tekst, knoppen onder de tekst, hoofdstukken,
-het inklappen van lege perioden, en video.
+De drie andere tijdlijnvormen (duo-cards, magazine, headlines), links in de
+lopende tekst, knoppen onder de tekst, hoofdstukken, het inklappen van lege
+perioden, en video.

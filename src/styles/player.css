@@ -24,7 +24,10 @@
   inset: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  overscroll-behavior: contain;
+  /* Géén overscroll-behavior: contain. In een artikel is de tijdlijn een vak
+     tussen de tekst; wie aan het einde van het verhaal verder scrolt, hoort de
+     pagina terug te krijgen. Met contain bleef de lezer gevangen zolang zijn
+     vinger of muis boven het vak hing. */
   scrollbar-width: none;
   /* Loslaten = op een hele kaart landen. Voorkomt dat het verhaal halverwege
      twee kaarten blijft hangen, met afgekapte koppen en tekst op halve pixels
@@ -1119,4 +1122,131 @@
 }
 .pc-comparebeeld.is-leeg .pc-empty {
   margin: 0;
+}
+
+/* ---------- de filmstrip: kaarten naast elkaar ---------- */
+
+.hp {
+  /* Hoeveel er van de buurkaart te zien is. Dat is geen versiering: het
+     vertelt zonder woorden dat er zijwaarts meer is. */
+  --hp-peek: clamp(16px, 5cqi, 64px);
+  --hp-gap: clamp(10px, 2cqi, 22px);
+  --hp-rand-boven: 14px;
+  --hp-rand-onder: 14px;
+}
+/* De as ligt langs de strip; de kaarten blijven eronder vandaan. */
+.hp.hp-axis-top {
+  --hp-rand-boven: 82px;
+}
+.hp.hp-axis-bottom {
+  --hp-rand-onder: 82px;
+}
+
+.hp-strip {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: stretch;
+  gap: var(--hp-gap);
+  padding: var(--hp-rand-boven) var(--hp-peek) var(--hp-rand-onder);
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--hp-peek);
+}
+.hp-strip::-webkit-scrollbar {
+  display: none;
+}
+
+/* Elke kaart is zijn eigen maatgevende kader: de kaartopmaak kijkt naar de
+   breedte van zijn dia, niet naar die van de hele strip. */
+.hp-slide {
+  flex: 0 0 100%;
+  min-width: 0;
+  position: relative;
+  container-type: inline-size;
+  scroll-snap-align: start;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+.hp-pijl {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 3;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid var(--ax-veil-1, rgba(0, 0, 0, 0.3));
+  background: var(--ax-chip, rgba(0, 0, 0, 0.6));
+  color: currentColor;
+  font-size: 24px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0 0 3px;
+}
+.hp-pijl:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+.hp-pijl-links {
+  left: 10px;
+}
+.hp-pijl-rechts {
+  right: 10px;
+}
+
+/* Op een telefoon veeg je; de knoppen blijven er voor wie ze nodig heeft,
+   maar kleiner en tegen de rand. */
+@container (max-width: 560px) {
+  .hp-pijl {
+    width: 34px;
+    height: 34px;
+    font-size: 20px;
+  }
+  .hp-pijl-links {
+    left: 6px;
+  }
+  .hp-pijl-rechts {
+    right: 6px;
+  }
+}
+
+/* Horizontale as op een smal scherm: de losse datums passen niet naast
+   elkaar. De labels gaan uit en het chipje met de actieve datum reist mee. */
+.ax-chipdatum {
+  display: none;
+  position: absolute;
+  transform: translateX(-50%);
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--ax-chip, rgba(0, 0, 0, 0.6));
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* Band bovenaan: chip onder de lijn, richting de kaart. Band onderaan: chip
+   erboven — eronder valt hij buiten het kader. */
+.ax-top .ax-chipdatum {
+  top: calc(100% + 10px);
+}
+.ax-bottom .ax-chipdatum {
+  bottom: calc(100% + 10px);
+}
+
+@container (max-width: 560px) {
+  .ax-top .ax-label,
+  .ax-bottom .ax-label {
+    display: none;
+  }
+  .ax-top .ax-chipdatum,
+  .ax-bottom .ax-chipdatum {
+    display: block;
+  }
 }

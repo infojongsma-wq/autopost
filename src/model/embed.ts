@@ -1,4 +1,4 @@
-import { bewaarBestand, safeFileName } from './storage'
+import { safeFileName } from './storage'
 import type { Media, TimelineDoc } from './types'
 
 /** De plek in de kijk-pagina waar het document terechtkomt. */
@@ -12,7 +12,9 @@ const MERKTEKEN = '"__TIJDLIJN_DOCUMENT__"'
  * één bestand één tijdlijn — geen JSON ernaast die kan zoekraken, geen server
  * die aan moet blijven staan, en over drie jaar werkt hij nog.
  */
-export async function exportEmbed(doc: TimelineDoc): Promise<void> {
+export async function maakEmbed(
+  doc: TimelineDoc,
+): Promise<{ bestandsnaam: string; html: string }> {
   // Pas ophalen bij het exporteren. Het sjabloon is een halve megabyte; die
   // hoeft niet mee te komen elke keer dat iemand de editor opent.
   const { default: sjabloon } = await import('virtual:kijkpagina')
@@ -28,7 +30,7 @@ export async function exportEmbed(doc: TimelineDoc): Promise<void> {
   // Een vervangfunctie, geen tekst: in een tekst zou $& of $1 in het document
   // als verwijzing worden gelezen en zou de tijdlijn stilletjes veranderen.
   const html = sjabloon.replace(MERKTEKEN, () => alsScriptInhoud(compleet))
-  await bewaarBestand(safeFileName(doc.name) + '.html', html, 'text/html')
+  return { bestandsnaam: safeFileName(doc.name) + '.html', html }
 }
 
 /**
@@ -112,16 +114,24 @@ function alsScriptInhoud(doc: TimelineDoc): string {
   return JSON.stringify(doc).replace(/</g, '\\u003c')
 }
 
-/** Het iframe waarmee de redactie de tijdlijn op de site zet. */
-export function embedCode(doc: TimelineDoc, url = ''): string {
+/**
+ * Het iframe waarmee de redactie de tijdlijn in een artikel zet.
+ *
+ * Met een ingevuld basisadres (het adres van de tijdlijnenmap op de site) is
+ * dit een kant-en-klare regel; zonder blijft er een invulveld staan, zodat
+ * nooit stilletjes een kapot adres wordt geplakt.
+ */
+export function embedCode(doc: TimelineDoc, basis = ''): string {
   const bestand = safeFileName(doc.name) + '.html'
   const titel = (doc.name || 'Tijdlijn').replace(/"/g, '&quot;')
+  const schoon = basis.trim().replace(/\/+$/, '')
+  const src = schoon ? `${schoon}/${bestand}` : 'https://VUL-HIER-HET-ADRES-IN/' + bestand
   return [
     '<iframe',
-    `  src="${url || 'https://VUL-HIER-HET-ADRES-IN/' + bestand}"`,
+    `  src="${src}"`,
     `  title="Tijdlijn: ${titel}"`,
     '  loading="lazy"',
-    '  style="width:100%; aspect-ratio:16/9; min-height:520px; border:0;"',
+    '  style="width:100%; aspect-ratio:16/10; min-height:520px; border:0;"',
     '></iframe>',
   ].join('\n')
 }
