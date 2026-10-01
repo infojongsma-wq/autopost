@@ -14,8 +14,11 @@ import {
 import { demoDoc } from './model/demo'
 import { embedCode, maakEmbed } from './model/embed'
 import {
+  bewaarInWerkmap,
+  bewaarOpslagVoorkeur,
   bewaarPublicatieadres,
   kanInMapPubliceren,
+  leesOpslagVoorkeur,
   leesPublicatieadres,
   onthoudenMapNaam,
   publiceerInMap,
@@ -65,6 +68,10 @@ export function App() {
   const [mapNaam, setMapNaam] = useState<string | null>(null)
   /** Het adres van de tijdlijnenmap op de site; maakt de iframe-code af. */
   const [basisUrl, setBasisUrl] = useState(() => leesPublicatieadres())
+  /** Het document dat op een plek wacht: de keuzedialoog voor het opslaan. */
+  const [opslaanKeuze, setOpslaanKeuze] = useState<TimelineDoc | null>(null)
+  /** Waar Opslaan op dit moment heen gaat, voor de voetnoot in Opslaan als…. */
+  const [opslagInfo, setOpslagInfo] = useState<string | null>(null)
   /** Vraagt om een naam. Onthoudt wat er daarna moet gebeuren, zodat 'Opslaan'
    *  op een naamloze tijdlijn niet doodloopt maar eerst de naam vraagt en dan
    *  alsnog opslaat. */
@@ -228,6 +235,83 @@ export function App() {
    * De iframe-code erbij, want zonder die regel heeft het bestand geen nut en
    * gaat de redacteur hem toch ergens opzoeken.
    */
+  /** Een melding die vanzelf weer weggaat; voor successen, niet voor fouten. */
+  const flits = useCallback((tekst: string) => {
+    setMelding(tekst)
+    setTimeout(() => setMelding((huidig) => (huidig === tekst ? null : huidig)), 5000)
+  }, [])
+
+  /**
+   * Opslaan: in de werkmap als die gekozen is, anders eerst vragen waar.
+   * Wie 'altijd downloaden' koos, of een browser zonder mapondersteuning
+   * gebruikt, krijgt gewoon de download van altijd.
+   */
+  const slaOp = useCallback(
+    async (welk: TimelineDoc) => {
+      if (!kanInMapPubliceren() || leesOpslagVoorkeur() === 'download') {
+        await saveToFile(welk)
+        return
+      }
+      const bekend = await onthoudenMapNaam('werkmap').catch(() => null)
+      if (!bekend) {
+        setOpslaanKeuze(welk)
+        return
+      }
+      const naam = safeFileName(welk.name) + '.tijdlijn.json'
+      const uitkomst = await bewaarInWerkmap(naam, JSON.stringify(welk, null, 2))
+      if (uitkomst.ok) {
+        flits(`Opgeslagen in de map “${uitkomst.map}” als ${naam}.`)
+      } else if (uitkomst.reden !== 'geannuleerd') {
+        // De werkmap weigerde; het werk mag daar niet op wachten.
+        await saveToFile(welk)
+        setMelding('Opslaan in de werkmap lukte niet; het bestand is gedownload.')
+      }
+    },
+    [flits],
+  )
+
+  /** De keuze uit de dialoog: werkmap aanwijzen, of (voortaan) downloaden. */
+  const kiesWerkmap = useCallback(async () => {
+    const welk = opslaanKeuze
+    if (!welk) return
+    const naam = safeFileName(welk.name) + '.tijdlijn.json'
+    const uitkomst = await bewaarInWerkmap(naam, JSON.stringify(welk, null, 2))
+    if (uitkomst.ok) {
+      setOpslaanKeuze(null)
+      flits(`Opgeslagen in de map “${uitkomst.map}” als ${naam}.`)
+    } else if (uitkomst.reden !== 'geannuleerd') {
+      setOpslaanKeuze(null)
+      await saveToFile(welk)
+      setMelding('Opslaan in de werkmap lukte niet; het bestand is gedownload.')
+    }
+    // Geannuleerd: de kiezer weggeklikt; de dialoog blijft staan.
+  }, [opslaanKeuze, flits])
+
+  const kiesDownload = useCallback(
+    async (voortaan: boolean) => {
+      const welk = opslaanKeuze
+      if (!welk) return
+      if (voortaan) bewaarOpslagVoorkeur('download')
+      setOpslaanKeuze(null)
+      await saveToFile(welk)
+    },
+    [opslaanKeuze],
+  )
+
+  /** Waar gaat Opslaan nu heen? Voor de voetnoot in Opslaan als…. */
+  const vernieuwOpslagInfo = useCallback(async () => {
+    if (!kanInMapPubliceren()) return setOpslagInfo(null)
+    if (leesOpslagVoorkeur() === 'download') return setOpslagInfo('je downloads')
+    const naam = await onthoudenMapNaam('werkmap').catch(() => null)
+    setOpslagInfo(naam ? `de map “${naam}”` : 'een plek die bij het opslaan wordt gevraagd')
+  }, [])
+
+  const wijzigOpslag = useCallback(async () => {
+    await vergeetMap('werkmap')
+    bewaarOpslagVoorkeur('vraag')
+    void vernieuwOpslagInfo()
+  }, [vernieuwOpslagInfo])
+
   const exporteer = useCallback(
     async (welk: TimelineDoc = doc) => {
       try {
@@ -274,8 +358,9 @@ export function App() {
     (waarvoor: 'opslaan' | 'embed') => {
       setNaamInvoer(doc.name)
       setVraagNaam(waarvoor)
+      if (waarvoor === 'opslaan') void vernieuwOpslagInfo()
     },
-    [doc.name],
+    [doc.name, vernieuwOpslagInfo],
   )
 
   /**
@@ -292,9 +377,9 @@ export function App() {
         return
       }
       if (waarvoor === 'embed') void exporteer()
-      else void saveToFile(doc)
+      else void slaOp(doc)
     },
-    [doc, vraag, exporteer],
+    [doc, vraag, exporteer, slaOp],
   )
 
   /** De naam vastleggen en doen waar het om begonnen was. Het bijgewerkte
@@ -311,8 +396,8 @@ export function App() {
     const waarvoor = vraagNaam
     setVraagNaam(null)
     if (waarvoor === 'embed') void exporteer(bijgewerkt)
-    else if (waarvoor === 'opslaan') void saveToFile(bijgewerkt)
-  }, [naamInvoer, doc, history, vraagNaam, exporteer])
+    else if (waarvoor === 'opslaan') void slaOp(bijgewerkt)
+  }, [naamInvoer, doc, history, vraagNaam, exporteer, slaOp])
 
   const codeRef = useRef<HTMLTextAreaElement>(null)
   const [gekopieerd, setGekopieerd] = useState(false)
@@ -347,6 +432,7 @@ export function App() {
   const embedKnopRef = useRef<HTMLButtonElement>(null)
   const naamRef = useRef<HTMLDivElement>(null)
   const helpRef = useRef<HTMLDivElement>(null)
+  const keuzeRef = useRef<HTMLDivElement>(null)
   const helpKnopRef = useRef<HTMLButtonElement>(null)
   const naamVeldRef = useRef<HTMLInputElement>(null)
   const opslaanKnopRef = useRef<HTMLButtonElement>(null)
@@ -363,6 +449,7 @@ export function App() {
   )
   useDialoog(vraagNaam !== null, naamRef, () => setVraagNaam(null), opslaanKnopRef)
   useDialoog(help, helpRef, () => setHelp(false), helpKnopRef)
+  useDialoog(opslaanKeuze !== null, keuzeRef, () => setOpslaanKeuze(null), opslaanKnopRef)
 
   // Sneltoetsen. Niet onderscheppen terwijl iemand in een tekstveld typt —
   // daar heeft de browser zijn eigen ongedaan-maken.
@@ -511,6 +598,41 @@ export function App() {
         </div>
       )}
 
+      {opslaanKeuze !== null && (
+        <div
+          className="embed-waas"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Waar wil je opslaan?"
+          ref={keuzeRef}
+          tabIndex={-1}
+        >
+          <div className="embed-doos is-smal">
+            <h2 className="embed-kop">Waar wil je opslaan?</h2>
+            <p className="embed-uitleg">
+              Eén bestand met alles erin, ook de foto's. In de werkmap kan een
+              collega er later mee verder; de keuze wordt onthouden en daarna is
+              opslaan één klik.
+            </p>
+            <div className="embed-acties">
+              <Button onClick={() => void kiesWerkmap()} variant="primary">
+                Kies de werkmap…
+              </Button>
+              <Button onClick={() => void kiesDownload(false)}>Download het bestand</Button>
+            </div>
+            <div className="embed-knoppen">
+              <button
+                type="button"
+                className="embed-andere"
+                onClick={() => void kiesDownload(true)}
+              >
+                voortaan altijd downloaden
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {help && (
         <div
           className="embed-waas"
@@ -571,6 +693,14 @@ export function App() {
                 {vraagNaam === 'embed' ? '.html' : '.tijdlijn.json'}
               </code>
             </p>
+            {vraagNaam === 'opslaan' && opslagInfo && (
+              <p className="embed-hint-zacht">
+                Opslaan gaat naar {opslagInfo}.{' '}
+                <button type="button" className="embed-andere" onClick={() => void wijzigOpslag()}>
+                  wijzig
+                </button>
+              </p>
+            )}
             <div className="embed-knoppen">
               <Button onClick={() => setVraagNaam(null)} title="Sluiten (Esc)">
                 Annuleren

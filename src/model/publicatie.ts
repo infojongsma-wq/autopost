@@ -36,6 +36,19 @@ export function kanInMapPubliceren(): boolean {
   return typeof window.showDirectoryPicker === 'function'
 }
 
+/** Er zijn twee mappen met elk hun eigen rol: de publieke tijdlijnenmap en de
+ *  werkmap voor onafgemaakte dossiers. Zelfde mechanisme, aparte keuze. */
+export type MapDoel = 'publicatie' | 'werkmap'
+
+/* 'map' is de sleutel van vóór de werkmap bestond; hernoemen zou ieders
+ * onthouden publicatiemap kwijtmaken. */
+const SLEUTELS: Record<MapDoel, string> = { publicatie: 'map', werkmap: 'werkmap' }
+
+/* Binnen één sessie hoeft IndexedDB er maar één keer aan te pas te komen; en
+ * in omgevingen waar een mapgreep niet te bewaren is (tests, afgeschermde
+ * browsers) onthoudt dit de keuze tenminste tot de pagina sluit. */
+const cache: Partial<Record<MapDoel, MapGreep>> = {}
+
 /** De uitkomst zegt wat er gebeurd is; 'geannuleerd' is geen fout. */
 export type PublicatieUitkomst =
   | { ok: true; map: string }
@@ -48,16 +61,31 @@ export type PublicatieUitkomst =
  * toestemming is vervallen en opnieuw vragen niets oplevert) verschijnt de
  * mapkiezer; de keuze wordt onthouden voor de volgende keer.
  */
-export async function publiceerInMap(
+export function publiceerInMap(
   bestandsnaam: string,
   inhoud: string,
 ): Promise<PublicatieUitkomst> {
-  let map = await onthoudenMap()
+  return schrijfInMap('publicatie', bestandsnaam, inhoud)
+}
+
+export function bewaarInWerkmap(
+  bestandsnaam: string,
+  inhoud: string,
+): Promise<PublicatieUitkomst> {
+  return schrijfInMap('werkmap', bestandsnaam, inhoud)
+}
+
+async function schrijfInMap(
+  doel: MapDoel,
+  bestandsnaam: string,
+  inhoud: string,
+): Promise<PublicatieUitkomst> {
+  let map = await onthoudenMap(doel)
   if (map && !(await magSchrijven(map))) map = null
 
   if (!map) {
     try {
-      map = await window.showDirectoryPicker!({ mode: 'readwrite', id: 'tijdlijnen' })
+      map = await window.showDirectoryPicker!({ mode: 'readwrite', id: doel })
     } catch (e) {
       // Wegklikken van de kiezer is een keuze, geen storing.
       if ((e as { name?: string } | null)?.name === 'AbortError') {
@@ -65,7 +93,8 @@ export async function publiceerInMap(
       }
       return { ok: false, reden: 'mislukt', detail: String(e) }
     }
-    await bewaarMap(map)
+    cache[doel] = map
+    await bewaarMap(doel, map)
   }
 
   try {
@@ -83,17 +112,18 @@ export async function publiceerInMap(
 }
 
 /** De naam van de onthouden map, voor op de knop. Null = nog geen map gekozen. */
-export async function onthoudenMapNaam(): Promise<string | null> {
-  const map = await onthoudenMap()
+export async function onthoudenMapNaam(doel: MapDoel = 'publicatie'): Promise<string | null> {
+  const map = await onthoudenMap(doel)
   return map?.name ?? null
 }
 
-export async function vergeetMap(): Promise<void> {
+export async function vergeetMap(doel: MapDoel = 'publicatie'): Promise<void> {
+  delete cache[doel]
   try {
     const db = await openDb()
     await new Promise<void>((klaar, mis) => {
       const t = db.transaction(STORE, 'readwrite')
-      t.objectStore(STORE).delete(SLEUTEL)
+      t.objectStore(STORE).delete(SLEUTELS[doel])
       t.oncomplete = () => klaar()
       t.onerror = () => mis(t.error)
     })
@@ -122,7 +152,6 @@ async function magSchrijven(map: MapGreep): Promise<boolean> {
  * alles nog — de kiezer verschijnt dan gewoon elke keer opnieuw. */
 const DB = 'tijdlijn-editor'
 const STORE = 'publicatie'
-const SLEUTEL = 'map'
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((klaar, mis) => {
@@ -137,34 +166,36 @@ function openDb(): Promise<IDBDatabase> {
   })
 }
 
-async function onthoudenMap(): Promise<MapGreep | null> {
+async function onthoudenMap(doel: MapDoel): Promise<MapGreep | null> {
+  if (cache[doel]) return cache[doel]!
   try {
     const db = await openDb()
     const map = await new Promise<MapGreep | null>((klaar, mis) => {
       const t = db.transaction(STORE, 'readonly')
-      const v = t.objectStore(STORE).get(SLEUTEL)
+      const v = t.objectStore(STORE).get(SLEUTELS[doel])
       v.onsuccess = () => klaar((v.result as MapGreep | undefined) ?? null)
       v.onerror = () => mis(v.error)
     })
     db.close()
+    if (map) cache[doel] = map
     return map
   } catch {
     return null
   }
 }
 
-async function bewaarMap(map: MapGreep): Promise<void> {
+async function bewaarMap(doel: MapDoel, map: MapGreep): Promise<void> {
   try {
     const db = await openDb()
     await new Promise<void>((klaar, mis) => {
       const t = db.transaction(STORE, 'readwrite')
-      t.objectStore(STORE).put(map, SLEUTEL)
+      t.objectStore(STORE).put(map, SLEUTELS[doel])
       t.oncomplete = () => klaar()
       t.onerror = () => mis(t.error)
     })
     db.close()
   } catch {
-    /* niet te bewaren (bijvoorbeeld in een test); de kiezer komt dan vaker */
+    /* niet te bewaren (bijvoorbeeld in een test); de sessiecache vangt het op */
   }
 }
 
@@ -185,5 +216,27 @@ export function bewaarPublicatieadres(adres: string): void {
     localStorage.setItem(ADRES_SLEUTEL, adres.trim())
   } catch {
     /* dan onthoudt de browser het niet; het veld blijft gewoon werken */
+  }
+}
+
+
+/* Wie geen werkmap wil, kiest één keer 'altijd downloaden'; daarna vraagt
+ * Opslaan niets meer. Terugdraaien kan in het venster Opslaan als…. */
+const VOORKEUR_SLEUTEL = 'tijdlijn-editor:opslagvoorkeur'
+
+export function leesOpslagVoorkeur(): 'vraag' | 'download' {
+  try {
+    return localStorage.getItem(VOORKEUR_SLEUTEL) === 'download' ? 'download' : 'vraag'
+  } catch {
+    return 'vraag'
+  }
+}
+
+export function bewaarOpslagVoorkeur(voorkeur: 'vraag' | 'download'): void {
+  try {
+    if (voorkeur === 'vraag') localStorage.removeItem(VOORKEUR_SLEUTEL)
+    else localStorage.setItem(VOORKEUR_SLEUTEL, voorkeur)
+  } catch {
+    /* dan vraagt hij het gewoon nog eens */
   }
 }

@@ -31,11 +31,17 @@ export function HulpInhoud() {
         <h3>Opslaan en verder werken</h3>
         <p>
           <strong>Opslaan</strong> maakt één bestand (<code>naam.tijdlijn.json</code>)
-          met alles erin, ook de foto's. Zet het in de gedeelde werkmap van de
-          redactie; met <strong>Openen</strong> werk jij of een collega er later
-          aan verder. Tussendoor bewaart de editor automatisch in de browser,
-          zodat een dichtgeklapte laptop niets kost — maar het bestand is de
-          echte kopie.
+          met alles erin, ook de foto's. De eerste keer vraagt de editor waar je
+          wilt opslaan: wijs de gedeelde <strong>werkmap</strong> van de redactie
+          aan, en daarna is opslaan één klik rechtstreeks in die map. Met{' '}
+          <strong>Openen</strong> werk jij of een collega er later aan verder.
+          Liever gewoon downloaden? Dat kan ook, desgewenst voortaan altijd; in
+          het venster <em>Opslaan als…</em> staat waar het opslaan nu heen gaat
+          en kun je het wijzigen.
+        </p>
+        <p>
+          Tussendoor bewaart de editor automatisch in de browser, zodat een
+          dichtgeklapte laptop niets kost — maar het bestand is de echte kopie.
         </p>
         <p>
           Let op: werken twee mensen tegelijk aan hetzelfde bestand, dan wint
