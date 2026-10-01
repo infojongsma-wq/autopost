@@ -124,6 +124,17 @@ Let op: wat je exporteert wordt gepubliceerd. Het voorbeelddossier bevat foto's
 van derden en is testmateriaal — daar hoort eigen of gelicentieerd beeld in
 voordat er iets online gaat.
 
+## De map `voorbeelden/`
+
+Voor het testen van de inbedding, zonder eerst zelf iets te exporteren:
+
+- `droogte-in-overijssel.html` — het voorbeelddossier als kant-en-klaar,
+  zelfstandig embed-bestand, precies wat de knop *Embed* oplevert.
+- `testpagina.html` — een nagebootst artikel met de tijdlijn erin.
+
+Zet die twee samen in één map op een webserver en open de testpagina: zo test
+een beheerder de hele keten (serveren, iframe, scrollgedrag) in één keer.
+
 ## Online zetten met Vercel
 
 De editor is een gewone statische site: geen server, geen database, geen
