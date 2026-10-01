@@ -28,6 +28,7 @@ import { CardStylePanel } from './ui/CardStylePanel'
 import { Preview } from './ui/Preview'
 import { Player } from './player/Player'
 import { Button } from './ui/controls'
+import { HulpInhoud } from './ui/Help'
 import './styles/app.css'
 
 /** Invoervelden zonder eigen ongedaan-maken; daar mag Ctrl+Z van ons zijn. */
@@ -55,6 +56,7 @@ export function App() {
   )
   const [tab, setTab] = useState<Tab>('inhoud')
   const [bekijk, setBekijk] = useState(false)
+  const [help, setHelp] = useState(false)
   /** Het gebouwde embed-bestand; null = dialoog dicht. */
   const [embed, setEmbed] = useState<{ bestandsnaam: string; html: string } | null>(null)
   /** Wat er met het bestand gebeurd is: in de map gezet, gedownload, of fout. */
@@ -344,6 +346,8 @@ export function App() {
   const embedRef = useRef<HTMLDivElement>(null)
   const embedKnopRef = useRef<HTMLButtonElement>(null)
   const naamRef = useRef<HTMLDivElement>(null)
+  const helpRef = useRef<HTMLDivElement>(null)
+  const helpKnopRef = useRef<HTMLButtonElement>(null)
   const naamVeldRef = useRef<HTMLInputElement>(null)
   const opslaanKnopRef = useRef<HTMLButtonElement>(null)
 
@@ -358,6 +362,7 @@ export function App() {
     embedKnopRef,
   )
   useDialoog(vraagNaam !== null, naamRef, () => setVraagNaam(null), opslaanKnopRef)
+  useDialoog(help, helpRef, () => setHelp(false), helpKnopRef)
 
   // Sneltoetsen. Niet onderscheppen terwijl iemand in een tekstveld typt —
   // daar heeft de browser zijn eigen ongedaan-maken.
@@ -428,6 +433,15 @@ export function App() {
           >
             ▶ Bekijken
           </button>
+          <button
+            type="button"
+            className="btn"
+            ref={helpKnopRef}
+            onClick={() => setHelp(true)}
+            title="Gebruiksaanwijzing"
+          >
+            Help
+          </button>
           <Button onClick={() => void laadVoorbeeld()} title="Vult de editor met het voorbeelddossier">
             Voorbeeld
           </Button>
@@ -497,6 +511,27 @@ export function App() {
         </div>
       )}
 
+      {help && (
+        <div
+          className="embed-waas"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Gebruiksaanwijzing"
+          ref={helpRef}
+          tabIndex={-1}
+        >
+          <div className="embed-doos hulp-doos">
+            <h2 className="embed-kop">Gebruiksaanwijzing</h2>
+            <HulpInhoud />
+            <div className="embed-knoppen">
+              <Button onClick={() => setHelp(false)} variant="primary" title="Sluiten (Esc)">
+                Sluiten
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {vraagNaam !== null && (
         <div
           className="embed-waas"
@@ -560,8 +595,7 @@ export function App() {
           <div className="embed-doos">
             <h2 className="embed-kop">De tijdlijn op de site zetten</h2>
             <p className="embed-uitleg">
-              Eén HTML-bestand met alles erin: de tijdlijn, je foto's en de fonts. In
-              de tijdlijnenmap zetten is publiceren; dezelfde naam nog eens
+              In de tijdlijnenmap zetten is publiceren. Dezelfde naam nog eens
               publiceren vervangt de oude versie.
             </p>
 
@@ -578,12 +612,6 @@ export function App() {
                 </button>
               )}
             </div>
-            {kanInMapPubliceren() && !mapNaam && (
-              <p className="embed-hint-zacht">
-                De eerste keer wijs je de map aan die ICT heeft klaargezet; daarna is
-                het één klik. Downloaden is voor wie het bestand zelf naar ICT stuurt.
-              </p>
-            )}
             {embedStatus && <p className="embed-status">{embedStatus}</p>}
 
             <label className="embed-veld">
@@ -597,11 +625,6 @@ export function App() {
                   bewaarPublicatieadres(e.target.value)
                 }}
               />
-              <span className="fld-hint">
-                Vraag dit adres één keer aan je ICT-er — het hoort bij de map
-                hierboven. De editor onthoudt het, en de code hieronder is dan
-                meteen compleet.
-              </span>
             </label>
 
             <textarea
