@@ -24,7 +24,10 @@
   inset: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  overscroll-behavior: contain;
+  /* Géén overscroll-behavior: contain. In een artikel is de tijdlijn een vak
+     tussen de tekst; wie aan het einde van het verhaal verder scrolt, hoort de
+     pagina terug te krijgen. Met contain bleef de lezer gevangen zolang zijn
+     vinger of muis boven het vak hing. */
   scrollbar-width: none;
   /* Loslaten = op een hele kaart landen. Voorkomt dat het verhaal halverwege
      twee kaarten blijft hangen, met afgekapte koppen en tekst op halve pixels

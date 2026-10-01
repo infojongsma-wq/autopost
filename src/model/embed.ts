@@ -121,7 +121,7 @@ export function embedCode(doc: TimelineDoc, url = ''): string {
     `  src="${url || 'https://VUL-HIER-HET-ADRES-IN/' + bestand}"`,
     `  title="Tijdlijn: ${titel}"`,
     '  loading="lazy"',
-    '  style="width:100%; aspect-ratio:16/9; min-height:520px; border:0;"',
+    '  style="width:100%; aspect-ratio:16/10; min-height:520px; border:0;"',
     '></iframe>',
   ].join('\n')
 }

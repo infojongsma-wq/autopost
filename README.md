@@ -86,7 +86,7 @@ nodig is om hem te tonen, dus hij kan los op elke webserver staan.
   src="https://rtvoost.nl/tijdlijnen/de-wolf-in-overijssel.html"
   title="Tijdlijn: De wolf in Overijssel"
   loading="lazy"
-  style="width:100%; aspect-ratio:16/9; min-height:520px; border:0;"
+  style="width:100%; aspect-ratio:16/10; min-height:520px; border:0;"
 ></iframe>
 ```
 

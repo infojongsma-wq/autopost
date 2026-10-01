@@ -121,15 +121,20 @@ export function HorizontalPlayer({
     let slotTot = 0
     const opWiel = (e: WheelEvent) => {
       if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return
+      // Voorbij de laatste kaart (of vóór de eerste) is het wiel niet meer van
+      // ons: in een artikel hoort de pagina dan verder te scrollen. Zonder dit
+      // bleef de lezer in het vak gevangen.
+      const doel = Math.round(progressRef.current) + (e.deltaY > 0 ? 1 : -1)
+      if (doel < 0 || doel > aantal - 1) return
       e.preventDefault()
       const nu = performance.now()
       if (nu < slotTot) return
       slotTot = nu + 450
-      springNaar(Math.round(progressRef.current) + (e.deltaY > 0 ? 1 : -1))
+      springNaar(doel)
     }
     el.addEventListener('wheel', opWiel, { passive: false })
     return () => el.removeEventListener('wheel', opWiel)
-  }, [springNaar])
+  }, [springNaar, aantal])
 
   // Kiest de redacteur links een moment, dan schuift de strip ernaartoe.
   const laatsteFocus = useRef<string | null>(null)
