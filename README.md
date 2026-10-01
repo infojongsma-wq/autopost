@@ -74,12 +74,27 @@ publiceren.
 
 ## Een tijdlijn op de site zetten
 
-De knop **Embed** in de editor levert één HTML-bestand op, vernoemd naar je
-tijdlijn — bijvoorbeeld `de-wolf-in-overijssel.html`. Daar zit alles in wat
-nodig is om hem te tonen, dus hij kan los op elke webserver staan.
+De knop **Embed** bouwt één HTML-bestand, vernoemd naar je tijdlijn —
+bijvoorbeeld `droogte-in-overijssel.html`. Daar zit alles in wat nodig is om
+hem te tonen, dus hij kan los op elke webserver staan. De dialoog biedt twee
+wegen:
 
-1. Zet het bestand op de webserver, bijvoorbeeld in een map `/tijdlijnen/`.
-2. Plak dit in het artikel, met dat adres erin:
+**Zet in de tijdlijnenmap** — de eenvoudige werkwijze, zonder server of
+database. ICT zet één map klaar die door de webserver wordt geserveerd en die
+op de redactie-pc's bereikbaar is (bijvoorbeeld als netwerkschijf). De eerste
+keer wijs je die map aan; daarna is publiceren één klik. Dezelfde tijdlijn
+nog eens publiceren vervangt de oude versie. Werkt in Chrome en Edge; andere
+browsers gebruiken de downloadknop.
+
+**Download het bestand** — voor wie het zelf naar ICT stuurt, of een andere
+browser gebruikt.
+
+Vul in de dialoog één keer het adres van de tijdlijnenmap in (vraag het aan
+ICT, bijvoorbeeld `https://rtvoost.nl/tijdlijnen`); de editor onthoudt het en
+de embed-code is dan meteen compleet om te plakken:
+
+1. Publiceer (of laat ICT het bestand in de map zetten).
+2. Plak dit in het artikel:
 
 ```html
 <iframe
