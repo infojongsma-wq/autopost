@@ -16,6 +16,9 @@ interface Props {
   theme: Theme
   onSettings: (patch: Partial<Settings>) => void
   onTheme: (patch: Partial<Theme>) => void
+  /** Volgorde op datum of zelf bepaald. Apart van onSettings, want naar een
+   *  eigen volgorde gaan legt ook de kaartvolgorde vast. */
+  onOrder: (keuze: 'asc' | 'desc' | 'manual') => void
 }
 
 // Filmstrip en horizontaal bleken in de praktijk dezelfde vorm; ze staan hier
@@ -45,7 +48,7 @@ const ASSEN: { value: AxisPosition; label: string; title: string }[] = [
 /** In de filmstrip ligt de as langs de strip: boven, onder of verborgen. */
 const ASSEN_HORIZONTAAL = ASSEN.filter((a) => a.value !== 'left' && a.value !== 'right')
 
-export function SettingsPanel({ settings, theme, onSettings, onTheme }: Props) {
+export function SettingsPanel({ settings, theme, onSettings, onTheme, onOrder }: Props) {
   const horizontaal = settings.form === 'horizontal' || settings.form === 'filmstrip'
   // Een van verticaal meegenomen links/rechts-instelling verandert niet van
   // waarde, maar wordt in deze vorm als 'onder' getoond en afgespeeld.
@@ -97,14 +100,23 @@ export function SettingsPanel({ settings, theme, onSettings, onTheme }: Props) {
           />
         </Field>
 
-        <Field group label="Richting">
+        <Field
+          group
+          label="Volgorde"
+          hint={
+            settings.order === 'manual'
+              ? 'Je bepaalt de volgorde zelf door de momenten in de lijst links te verslepen. De datums blijven op de as staan.'
+              : 'Sleep je een moment in de lijst links naar een andere plek, dan wordt de volgorde vanzelf ‘zelf bepaald’.'
+          }
+        >
           <Segmented
-            label="Sorteerrichting"
-            value={settings.direction}
-            onChange={(v) => onSettings({ direction: v })}
+            label="Volgorde van de kaarten"
+            value={settings.order === 'manual' ? 'manual' : settings.direction}
+            onChange={onOrder}
             options={[
-              { value: 'asc', label: 'Vroeger → nu' },
-              { value: 'desc', label: 'Nu → vroeger' },
+              { value: 'asc', label: 'Vroeger → nu', title: 'Op datum, het oudste eerst' },
+              { value: 'desc', label: 'Nu → vroeger', title: 'Op datum, het nieuwste eerst' },
+              { value: 'manual', label: 'Zelf bepaald', title: 'In de volgorde waarin je de momenten in de lijst zet' },
             ]}
           />
         </Field>

@@ -18,16 +18,21 @@ import {
 } from '../model/doc'
 import { ImageField } from './ImageField'
 import { Field, NumberInput, Segmented, Select, TextArea, TextInput, Toggle } from './controls'
-import { ACHTERGRONDEN, KADER_KLEUREN, type Swatch } from '../model/palette'
+import { ACHTERGRONDEN, KADER_KLEUREN } from '../model/palette'
 import { mediaStyle } from '../player/media'
 import { RichText } from './RichText'
+import { Stalen } from './Stalen'
+import { ChartForm } from './ChartForm'
 
 interface Props {
   card: Card
+  /** Bepaalt de redacteur de volgorde zelf, dan zegt de datum niets over de
+   *  plek — en hoort de uitleg bij het datumveld dat ook niet te beweren. */
+  eigenVolgorde?: boolean
   onChange: (patch: Partial<Card>, label?: string) => void
 }
 
-const TYPES: CardType[] = ['title', 'image-text', 'image', 'text', 'quote', 'graphic', 'compare']
+const TYPES: CardType[] = ['title', 'image-text', 'image', 'text', 'quote', 'graphic', 'chart', 'compare']
 
 /** Suggesties voor het label op de titelkaart; vrij te overschrijven. */
 const BADGES = [
@@ -67,7 +72,7 @@ const PLAATSING: { value: TextPlacement; label: string; title: string }[] = [
   { value: 'beside', label: 'Naast', title: 'Beeld met tekst ernaast' },
 ]
 
-export function CardForm({ card, onChange }: Props) {
+export function CardForm({ card, eigenVolgorde = false, onChange }: Props) {
   const { date } = card
   const isTitel = card.type === 'title'
 
@@ -95,7 +100,11 @@ export function CardForm({ card, onChange }: Props) {
         <Field
           group
           label="Datum"
-          hint={`Laat velden leeg voor een globalere datum — nu: ${precisionLabel(date.precision)}. De volgorde volgt hieruit.`}
+          hint={`Laat velden leeg voor een globalere datum — nu: ${precisionLabel(date.precision)}. ${
+            eigenVolgorde
+              ? 'De plek bepaal je zelf, door te slepen in de lijst.'
+              : 'De volgorde volgt hieruit.'
+          }`}
         >
           <div className="datumrij">
             <NumberInput
@@ -227,21 +236,31 @@ export function CardForm({ card, onChange }: Props) {
       {typeUsesBody(card.type) && !isTitel && (
         <Field
           group
-          label={card.type === 'quote' ? 'Het citaat' : 'Tekst'}
-          hint="Selecteer een stuk tekst en kies een opmaak of een kleur."
+          label={card.type === 'quote' ? 'Het citaat' : card.type === 'chart' ? 'Inleiding' : 'Tekst'}
+          hint={
+            card.type === 'chart'
+              ? 'Eén of twee zinnen over wat de grafiek laat zien. Langer wordt na drie regels afgebroken.'
+              : 'Selecteer een stuk tekst en kies een opmaak of een kleur.'
+          }
         >
           <RichText
             value={card.body}
-            rows={card.type === 'quote' ? 3 : 6}
-            ariaLabel={card.type === 'quote' ? 'Het citaat' : 'Tekst'}
+            rows={card.type === 'quote' || card.type === 'chart' ? 3 : 6}
+            ariaLabel={card.type === 'quote' ? 'Het citaat' : card.type === 'chart' ? 'Inleiding' : 'Tekst'}
             placeholder={
               card.type === 'quote'
                 ? 'Ook dan mag je niet zomaar afschieten.'
-                : 'De toelichting bij dit moment.'
+                : card.type === 'chart'
+                  ? 'Wat laat de grafiek zien, in één of twee zinnen?'
+                  : 'De toelichting bij dit moment.'
             }
             onChange={(v) => onChange({ body: v }, 'tekst')}
           />
         </Field>
+      )}
+
+      {card.type === 'chart' && (
+        <ChartForm chart={card.chart} onChange={(chart, label) => onChange({ chart }, label)} />
       )}
 
       {card.type === 'quote' && (
@@ -455,51 +474,6 @@ function BadgeKiezer({ value, onChange }: { value: string; onChange: (v: string)
         aria-label="Tekst van het label"
         onChange={onChange}
       />
-    </div>
-  )
-}
-
-/**
- * Een rij kleurstalen. Met `volgLabel` krijgt de rij er een eerste knop bij
- * die de kleur weer loslaat, zodat 'geen eigen keuze' een echte keuze blijft
- * en niet iets dat je alleen bereikt door de kaart opnieuw te maken.
- */
-function Stalen({
-  kleuren,
-  waarde,
-  onKies,
-  volgLabel,
-}: {
-  kleuren: Swatch[]
-  waarde: string | null
-  onKies: (hex: string | null) => void
-  volgLabel?: string
-}) {
-  const gelijk = (hex: string) => waarde !== null && hex.toLowerCase() === waarde.toLowerCase()
-  return (
-    <div className="stalen">
-      {volgLabel && (
-        <button
-          type="button"
-          className={`staal is-thema ${waarde === null ? 'is-on' : ''}`}
-          onClick={() => onKies(null)}
-          title={volgLabel}
-          aria-label={volgLabel}
-          aria-pressed={waarde === null}
-        />
-      )}
-      {kleuren.map((k) => (
-        <button
-          key={k.hex}
-          type="button"
-          className={`staal ${gelijk(k.hex) ? 'is-on' : ''}`}
-          style={{ background: k.hex }}
-          onClick={() => onKies(k.hex)}
-          title={`${k.naam} · ${k.hex}`}
-          aria-label={k.naam}
-          aria-pressed={gelijk(k.hex)}
-        />
-      ))}
     </div>
   )
 }

@@ -17,7 +17,14 @@ interface Props {
   theme: Theme
   /** Selectie in de editor: hier springt de speler naartoe. */
   focusCardId?: string | null
+  /** Meldt de kaart in beeld zodra het scrollen tot rust komt. */
+  onActiveCard?: (id: string) => void
 }
+
+/** Zo lang moet het scrollen stilliggen voor een kaart als 'bekeken' telt.
+ *  Korter en de selectie flitst langs elke kaart die voorbijkomt; langer en het
+ *  bewerkpaneel loopt merkbaar achter. */
+export const RUST_MS = 180
 
 const MemoCard = memo(CardView)
 
@@ -43,6 +50,7 @@ export function VerticalPlayer({
   settings,
   theme,
   focusCardId,
+  onActiveCard,
 }: Props) {
   const scrollerRef = useRef<HTMLDivElement>(null)
   const [hoogte, setHoogte] = useState(0)
@@ -114,19 +122,43 @@ export function VerticalPlayer({
 
   // Kiest de redacteur links een moment, dan hoort de voorvertoning die kaart
   // te tonen — anders zit je blind te typen aan iets dat niet in beeld staat.
-  const laatsteFocus = useRef<string | null>(null)
+  // Ook als de kaart zelf verschuift, door een andere datum of door slepen:
+  // de voorvertoning blijft bij de kaart, niet bij de plek.
   useEffect(() => {
     if (!focusCardId || hoogte === 0) return
-    if (laatsteFocus.current === focusCardId) return
-    laatsteFocus.current = focusCardId
     const index = cards.findIndex((c) => c.id === focusCardId)
     if (index < 0) return
     const el = scrollerRef.current
-    if (!el) return
+    if (!el || Math.abs(el.scrollTop - index * hoogte) < 2) return
     // Zonder vloeiend schuiven: bij het doorklikken door een lijst wil je er
     // meteen zijn, niet acht keer een animatie afwachten.
     el.scrollTo({ top: index * hoogte, behavior: 'auto' })
   }, [focusCardId, hoogte, cards])
+
+  // En andersom: komt het scrollen tot rust, dan meldt de speler welke kaart
+  // er staat, zodat de editor die kan selecteren. Pas bij rust, anders wisselt
+  // het bewerkpaneel bij elke kaart die voorbijschuift.
+  const kaartenRef = useRef(cards)
+  kaartenRef.current = cards
+  const meldRef = useRef(onActiveCard)
+  meldRef.current = onActiveCard
+  useEffect(() => {
+    const el = scrollerRef.current
+    if (!el || hoogte === 0) return
+    let timer = 0
+    const opScroll = () => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        const kaart = kaartenRef.current[Math.round(el.scrollTop / hoogte)]
+        if (kaart) meldRef.current?.(kaart.id)
+      }, RUST_MS)
+    }
+    el.addEventListener('scroll', opScroll, { passive: true })
+    return () => {
+      el.removeEventListener('scroll', opScroll)
+      window.clearTimeout(timer)
+    }
+  }, [hoogte])
 
   const opToets = useCallback(
     (e: React.KeyboardEvent) => {

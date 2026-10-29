@@ -12,6 +12,9 @@ interface Props {
   /** De kaart die in de editor geselecteerd is; de speler springt ernaartoe
    *  zodat je meteen ziet wat je aan het bewerken bent. */
   focusCardId?: string | null
+  /** Meldt welke kaart in beeld staat zodra het scrollen tot rust komt. Alleen
+   *  de editor gebruikt dit; op de site is er niets om mee te lopen. */
+  onActiveCard?: (id: string) => void
 }
 
 /**
@@ -21,7 +24,7 @@ interface Props {
  * verticaal scrollen af; de overige vijf vormen krijgen dezelfde kaarten en
  * dezelfde as, maar een andere opmaak eromheen.
  */
-export function Player({ doc, focusCardId }: Props) {
+export function Player({ doc, focusCardId, onActiveCard }: Props) {
   const { cards, asLabels, asIndex, showTime } = useMemo(() => {
     const gesorteerd = orderedCards(doc)
 
@@ -69,6 +72,7 @@ export function Player({ doc, focusCardId }: Props) {
           settings={doc.settings}
           theme={doc.theme}
           focusCardId={focusCardId}
+          onActiveCard={onActiveCard}
         />
       )
     case 'vertical':
@@ -82,6 +86,7 @@ export function Player({ doc, focusCardId }: Props) {
           settings={doc.settings}
           theme={doc.theme}
           focusCardId={focusCardId}
+          onActiveCard={onActiveCard}
         />
       )
   }

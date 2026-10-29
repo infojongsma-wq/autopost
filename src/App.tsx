@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Card, Settings, Theme, TimelineDoc } from './model/types'
-import { emptyCard, emptyDoc, orderedCards } from './model/doc'
+import {
+  emptyCard,
+  emptyDoc,
+  orderedCards,
+  verplaatsKaart,
+  voegKaartToe,
+  zetVolgorde,
+} from './model/doc'
 import { useHistory, MAX_STEPS } from './model/history'
 import {
   autosave,
@@ -139,12 +146,19 @@ export function App() {
     [history, selected],
   )
 
+  /** Een melding die vanzelf weer weggaat; voor successen, niet voor fouten. */
+  const flits = useCallback((tekst: string) => {
+    setMelding(tekst)
+    setTimeout(() => setMelding((huidig) => (huidig === tekst ? null : huidig)), 5000)
+  }, [])
+
   const voegToe = useCallback(() => {
     const kaart = emptyCard(doc.cards.length === 0 ? 'title' : 'image-text')
-    history.set((huidig) => ({ ...huidig, cards: [...huidig.cards, kaart] }))
+    const na = selected?.id ?? null
+    history.set((huidig) => voegKaartToe(huidig, kaart, na))
     setSelectedId(kaart.id)
     setTab('inhoud')
-  }, [history, doc.cards.length])
+  }, [history, doc.cards.length, selected])
 
   const verwijder = useCallback(
     (id: string) => {
@@ -156,10 +170,39 @@ export function App() {
           : 'Deze kaart verwijderen?\n\nJe kunt dit ongedaan maken met Ctrl+Z.',
       )
       if (!zeker) return
+      // De buurkaart wordt geselecteerd, niet de eerste: anders springt de
+      // voorvertoning na elke verwijdering terug naar het begin.
+      const volgorde = orderedCards(doc)
+      const plek = volgorde.findIndex((c) => c.id === id)
+      const buur = volgorde[plek + 1] ?? volgorde[plek - 1] ?? null
       history.set((huidig) => ({ ...huidig, cards: huidig.cards.filter((c) => c.id !== id) }))
-      if (selectedId === id) setSelectedId(null)
+      if (selected?.id === id) setSelectedId(buur?.id ?? null)
     },
-    [history, doc.cards, selectedId],
+    [history, doc, selected],
+  )
+
+  /** Slepen in de lijst. De eerste keer zet dat de eigen volgorde aan; dat
+   *  verdient een woord uitleg, anders lijkt de datum ineens niets meer te doen. */
+  const verplaats = useCallback(
+    (id: string, naar: number) => {
+      const wasDatum = doc.settings.order !== 'manual'
+      history.set((huidig) => verplaatsKaart(huidig, id, naar))
+      // De verplaatste kaart wordt de geselecteerde: zo laat de voorvertoning
+      // meteen zien waar hij in het verhaal terechtkwam.
+      setSelectedId(id)
+      if (wasDatum) {
+        flits('Eigen volgorde: de kaarten staan nu waar jij ze neerzet. Met ‘Op datum zetten’ boven de lijst gaat alles terug op datum.')
+      }
+    },
+    [history, doc.settings.order, flits],
+  )
+
+  const kiesVolgorde = useCallback(
+    (keuze: 'asc' | 'desc' | 'manual') => {
+      if (zetVolgorde(doc, keuze) === doc) return
+      history.set((huidig) => zetVolgorde(huidig, keuze))
+    },
+    [history, doc],
   )
 
   const patchSettings = useCallback(
@@ -229,17 +272,6 @@ export function App() {
     },
     [history],
   )
-
-  /**
-   * Exporteert de tijdlijn als embed en laat daarna zien hoe je hem plaatst.
-   * De iframe-code erbij, want zonder die regel heeft het bestand geen nut en
-   * gaat de redacteur hem toch ergens opzoeken.
-   */
-  /** Een melding die vanzelf weer weggaat; voor successen, niet voor fouten. */
-  const flits = useCallback((tekst: string) => {
-    setMelding(tekst)
-    setTimeout(() => setMelding((huidig) => (huidig === tekst ? null : huidig)), 5000)
-  }, [])
 
   /**
    * Opslaan: in de werkmap als die gekozen is, anders eerst vragen waar.
@@ -312,6 +344,11 @@ export function App() {
     void vernieuwOpslagInfo()
   }, [vernieuwOpslagInfo])
 
+  /**
+   * Exporteert de tijdlijn als embed en laat daarna zien hoe je hem plaatst.
+   * De iframe-code erbij, want zonder die regel heeft het bestand geen nut en
+   * gaat de redacteur hem toch ergens opzoeken.
+   */
   const exporteer = useCallback(
     async (welk: TimelineDoc = doc) => {
       try {
@@ -793,11 +830,17 @@ export function App() {
             }}
             onAdd={voegToe}
             onDelete={verwijder}
+            onMove={verplaats}
+            onSortByDate={() => kiesVolgorde(doc.settings.direction)}
           />
         </aside>
 
         <main className="stage">
-          <Preview doc={doc} focusCardId={selected?.id ?? null} />
+          {/* Twee kanten op: kies je links een moment, dan springt de
+              voorvertoning erheen; scrol je in de voorvertoning, dan volgt de
+              selectie — en daarmee het bewerkpaneel — de kaart die in beeld
+              staat. */}
+          <Preview doc={doc} focusCardId={selected?.id ?? null} onActiveCard={setSelectedId} />
         </main>
 
         <aside className="panel panel-right">
@@ -839,7 +882,12 @@ export function App() {
                 // De sleutel dwingt een verse invulling af bij het wisselen van
                 // kaart. Zonder dat blijven meldingen over een foto van de vorige
                 // kaart staan bij de volgende.
-                <CardForm key={selected.id} card={selected} onChange={patchCard} />
+                <CardForm
+                  key={selected.id}
+                  card={selected}
+                  eigenVolgorde={doc.settings.order === 'manual'}
+                  onChange={patchCard}
+                />
               ) : (
                 <p className="panel-empty">Kies links een moment, of voeg er een toe.</p>
               ))}
@@ -854,6 +902,7 @@ export function App() {
                 theme={doc.theme}
                 onSettings={patchSettings}
                 onTheme={patchTheme}
+                onOrder={kiesVolgorde}
               />
             )}
           </div>

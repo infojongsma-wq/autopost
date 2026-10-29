@@ -5,6 +5,7 @@ import { sanitizeRich } from '../model/richtext'
 import { afgeleid, rgba, tekstVoor } from '../model/palette'
 import { contrastRatio } from '../model/contrast'
 import { mediaStyle, creditLine } from './media'
+import { Grafiek } from './Grafiek'
 
 interface Props {
   card: Card
@@ -36,6 +37,8 @@ export function CardView({ card, theme, showTime }: Props) {
       return <GraphicCard card={card} theme={theme} datum={datum} />
     case 'compare':
       return <CompareCard card={card} theme={theme} datum={datum} />
+    case 'chart':
+      return <ChartCard card={card} theme={theme} datum={datum} />
     case 'image-text':
     default:
       return <ImageTextCard card={card} theme={theme} datum={datum} />
@@ -368,6 +371,36 @@ function GraphicCard({ card, theme, datum }: { card: Card; theme: Theme; datum: 
           <Empty theme={theme} />
         )}
         <Credit card={card} />
+      </div>
+    </article>
+  )
+}
+
+/**
+ * Een grafiek uit cijfers. Kop en een korte inleiding erboven, de grafiek
+ * neemt de rest van de kaart, de bron staat eronder — zoals de huisstijl het
+ * voorschrijft.
+ */
+function ChartCard({ card, theme, datum }: { card: Card; theme: Theme; datum: string }) {
+  const bron = card.chart.bron.trim()
+  return (
+    <article className="pc pc-chartkaart">
+      <div className="pc-inner">
+        <Meta datum={datum} theme={theme} />
+        <Kop card={card} niveau={3} />
+        {card.body && (
+          <p
+            className="pc-body pc-chartintro"
+            style={card.bodyColor ? { color: card.bodyColor } : undefined}
+            dangerouslySetInnerHTML={{ __html: sanitizeRich(card.body) }}
+          />
+        )}
+        <Grafiek chart={card.chart} theme={theme} />
+        {bron && (
+          <p className="pc-credit pc-chartbron">
+            {/^bron\b/i.test(bron) ? bron : `Bron: ${bron}`}
+          </p>
+        )}
       </div>
     </article>
   )

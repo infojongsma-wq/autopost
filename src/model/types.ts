@@ -39,6 +39,9 @@ export type CardType =
   /** Twee beelden naast elkaar, of één beeld met twee tekstblokken —
    *  om iets te vergelijken: voor en na, hier en daar, toen en nu. */
   | 'compare'
+  /** Een grafiek uit ingevoerde cijfers. De speler tekent hem zelf, in de
+   *  kleuren van de tijdlijn, en de lezer kan de waarden aanwijzen. */
+  | 'chart'
 
 /** Waar de tekst staat ten opzichte van het beeld. Alleen voor 'image-text'. */
 export type TextPlacement = 'over' | 'below' | 'beside'
@@ -74,6 +77,43 @@ export type GraphicFit =
   | 'kader'
   /** Over de volle kaart, tot aan de randen. */
   | 'vullend'
+
+/** De vorm van een grafiek. */
+export type ChartKind =
+  /** Staande staven: voor een reeks jaren of maanden. */
+  | 'kolom'
+  /** Liggende staven: voor categorieën met lange namen, zoals gemeenten. */
+  | 'staaf'
+  /** Een lijn: voor een verloop over veel momenten. */
+  | 'lijn'
+
+/** Eén reeks cijfers in een grafiek: één kolom in de tabel. */
+export interface ChartSeries {
+  id: string
+  /** Komt in de legenda en in de uitleg bij het aanwijzen. */
+  naam: string
+  /** Eigen kleur; null = automatisch, passend bij de achtergrond. */
+  kleur: string | null
+  /** Eén waarde per label. null = geen gegeven; een lijn wordt daar onderbroken. */
+  waarden: (number | null)[]
+}
+
+export interface ChartData {
+  soort: ChartKind
+  /** De categorieën: jaren, maanden, gemeenten. */
+  labels: string[]
+  /** Hooguit drie: de huisstijl staat niet meer dan drie accentkleuren toe. */
+  reeksen: ChartSeries[]
+  /** Wat de getallen zijn: '%', 'mm', '€', 'inwoners'. */
+  eenheid: string
+  /** De bronregel onder de grafiek, zoals 'KNMI (2025)'. */
+  bron: string
+  /** Eén label uitlichten in de volle kleur, de rest gedempt. Alleen bij één
+   *  reeks; met meer reeksen zegt kleur al wat anders. */
+  uitgelicht: number | null
+  /** De getallen bij de staven, of bij het laatste punt van een lijn. */
+  toonWaarden: boolean
+}
 
 export interface MediaAdjust {
   /** Brandpunt als fractie (0-1) van de afbeelding. Bepaalt wat er in beeld blijft
@@ -212,6 +252,9 @@ export interface Card {
   /** Alleen bij type 'graphic'. */
   graphicFit: GraphicFit
   graphicFrameColor: string
+
+  /** Alleen bij type 'chart'. */
+  chart: ChartData
 }
 
 export type TimelineForm =
@@ -225,6 +268,9 @@ export type TimelineForm =
 export type AxisPosition = 'left' | 'right' | 'top' | 'bottom' | 'hidden'
 
 export type SortDirection = 'asc' | 'desc'
+
+/** Wie de volgorde bepaalt: de datum, of de redacteur door te slepen. */
+export type CardOrder = 'date' | 'manual'
 
 /**
  * De kleuren van een tijdlijn.
@@ -243,6 +289,9 @@ export interface Theme {
 export interface Settings {
   form: TimelineForm
   axis: AxisPosition
+  /** Bij 'manual' is de volgorde van `cards` de vertelvolgorde en telt
+   *  `direction` niet. */
+  order: CardOrder
   direction: SortDirection
   /** Voortgangsbalk onder/naast de as. */
   showProgress: boolean

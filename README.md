@@ -10,10 +10,28 @@ publiceren.
 ## Wat er werkt
 
 - **Editor** — momenten toevoegen, datum, kop, tekst en beeld invullen. De
-  volgorde volgt automatisch uit de datum.
-- **Zeven soorten kaarten** — titelkaart, beeld met tekst, alleen beeld, alleen
-  tekst, citaat, graphic en vergelijken. Om te wisselen zonder je werk kwijt te
-  raken.
+  volgorde volgt automatisch uit de datum, tenzij de redacteur een moment in
+  de lijst naar een andere plek sleept: dan geldt een eigen volgorde, en de
+  datums blijven als opschrift op de as staan. Eén klik zet alles terug op
+  datum. Slepen gaat met de muis, met een vinger via een greepje, of met
+  Alt+pijl op het toetsenbord.
+- **Editor en voorvertoning lopen mee** — kies je links een moment, dan gaat
+  de voorvertoning erheen; scrol je in de voorvertoning, dan volgt de selectie
+  links en daarmee het bewerkpaneel de kaart die in beeld staat.
+- **Acht soorten kaarten** — titelkaart, beeld met tekst, alleen beeld, alleen
+  tekst, citaat, graphic, grafiek en vergelijken. Om te wisselen zonder je
+  werk kwijt te raken.
+- **Grafiek uit cijfers** — kolommen, liggende staven of een lijn, met
+  hooguit drie reeksen. Cijfers typ je in een kleine tabel of plak je
+  rechtstreeks uit Excel of Google Sheets (Nederlandse en Engelse notatie). De
+  speler tekent de grafiek zelf in SVG, volgens de grafiekregels van de
+  huisstijl: vlakke kleuren, alleen een as links en onder, staven vanaf nul, de
+  getallen erbij en een bronregel eronder. Kleuren kiest de editor automatisch
+  passend bij de achtergrond, of je kiest ze zelf; één staaf kan uitgelicht
+  worden terwijl de rest gedempt blijft. De lezer ziet bij aanwijzen,
+  aantikken of de pijltjestoetsen de precieze waarden; voor schermlezers staan
+  alle cijfers in een verborgen tabel. De staven groeien uit de as zodra de
+  kaart in beeld komt, behalve bij wie beweging heeft uitgezet.
 - **Vergelijken** — twee beelden met één tekst, twee beelden met twee teksten,
   of één beeld met twee teksten. Beide beelden krijgen altijd dezelfde maat en
   beide tekstblokken ook; is de ene tekst korter, dan blijft er onderin ruimte

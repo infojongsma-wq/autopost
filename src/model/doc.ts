@@ -11,6 +11,7 @@ import {
   type TimelineDoc,
 } from './types'
 import { buildDate, sortKey } from './dates'
+import { emptyChart, normaliseChart } from './chart'
 import { THEMA_DONKER, tekstVoor } from './palette'
 import { contrastRatio } from './contrast'
 import { isHtml, sanitizeRich, tekstNaarHtml } from './richtext'
@@ -18,6 +19,7 @@ import { isHtml, sanitizeRich, tekstNaarHtml } from './richtext'
 export const DEFAULT_SETTINGS: Settings = {
   form: 'vertical',
   axis: 'left',
+  order: 'date',
   direction: 'asc',
   showProgress: true,
   showCounter: true,
@@ -60,6 +62,7 @@ export function emptyCard(type: CardType = 'image-text'): Card {
     body2: '',
     graphicFit: 'kader',
     graphicFrameColor: '#FFFFFF',
+    chart: emptyChart(),
   }
 }
 
@@ -82,10 +85,14 @@ export function emptyDoc(name = ''): TimelineDoc {
  *
  * De titelkaart staat altijd vooraan, ongeacht zijn datum en ongeacht de
  * sorteerrichting — hij is de opening van het verhaal, geen moment erin.
+ *
+ * Bij een eigen volgorde is de lijst zelf de volgorde: de redacteur heeft de
+ * kaarten neergezet waar ze horen, en de datum is dan alleen nog een opschrift.
  */
 export function orderedCards(doc: TimelineDoc): Card[] {
   const titels = doc.cards.filter((c) => c.type === 'title')
   const rest = doc.cards.filter((c) => c.type !== 'title')
+  if (doc.settings.order === 'manual') return [...titels, ...rest]
 
   rest.sort((a, b) => {
     const verschil = sortKey(a.date) - sortKey(b.date)
@@ -98,6 +105,64 @@ export function orderedCards(doc: TimelineDoc): Card[] {
   })
 
   return [...titels, ...rest]
+}
+
+/**
+ * Zet een kaart op een andere plek en maakt de volgorde daarmee eigen.
+ *
+ * `naar` telt alleen de kaarten die je kunt verplaatsen, dus zonder de
+ * titelkaart. Wie in de datumvolgorde begint te slepen, houdt alles wat hij
+ * zag op zijn plek: eerst wordt de getoonde volgorde vastgelegd, daarna pas
+ * verschuift die ene kaart.
+ */
+export function verplaatsKaart(doc: TimelineDoc, id: string, naar: number): TimelineDoc {
+  const volgorde = orderedCards(doc)
+  const titels = volgorde.filter((c) => c.type === 'title')
+  const rest = volgorde.filter((c) => c.type !== 'title')
+  const van = rest.findIndex((c) => c.id === id)
+  if (van < 0) return doc
+  const doel = Math.max(0, Math.min(rest.length - 1, naar))
+  if (doel === van && doc.settings.order === 'manual') return doc
+  const [kaart] = rest.splice(van, 1)
+  rest.splice(doel, 0, kaart)
+  return {
+    ...doc,
+    settings: { ...doc.settings, order: 'manual' },
+    cards: [...titels, ...rest],
+  }
+}
+
+/**
+ * Wisselt tussen de datumvolgorde (oplopend of aflopend) en een eigen
+ * volgorde. Naar 'eigen' gaat altijd uit van wat er nu te zien is, zodat er
+ * bij het omzetten niets verspringt.
+ */
+export function zetVolgorde(doc: TimelineDoc, keuze: 'asc' | 'desc' | 'manual'): TimelineDoc {
+  if (keuze === 'manual') {
+    if (doc.settings.order === 'manual') return doc
+    return { ...doc, settings: { ...doc.settings, order: 'manual' }, cards: orderedCards(doc) }
+  }
+  if (doc.settings.order === 'date' && doc.settings.direction === keuze) return doc
+  return { ...doc, settings: { ...doc.settings, order: 'date', direction: keuze } }
+}
+
+/**
+ * Een nieuwe kaart. In de datumvolgorde maakt de plek in de lijst niet uit;
+ * bij een eigen volgorde komt hij direct na de kaart die je geselecteerd had,
+ * want daar ben je op dat moment mee bezig.
+ */
+export function voegKaartToe(doc: TimelineDoc, kaart: Card, naId: string | null): TimelineDoc {
+  const na = naId ? doc.cards.find((c) => c.id === naId) : undefined
+  if (doc.settings.order !== 'manual' || !na) return { ...doc, cards: [...doc.cards, kaart] }
+  const cards = [...doc.cards]
+  let plek = cards.indexOf(na) + 1
+  if (na.type === 'title') {
+    // Na een titelkaart: vooraan bij de momenten, niet ergens achteraan.
+    const eerste = cards.findIndex((c) => c.type !== 'title')
+    plek = eerste < 0 ? cards.length : eerste
+  }
+  cards.splice(plek, 0, kaart)
+  return { ...doc, cards }
 }
 
 /** Kaarten die een punt op de as krijgen — de titelkaart hoort daar niet bij. */
@@ -114,6 +179,7 @@ export function cardTypeLabel(type: CardType): string {
     case 'quote': return 'Citaat'
     case 'graphic': return 'Graphic'
     case 'compare': return 'Vergelijken'
+    case 'chart': return 'Grafiek'
     default: return 'Kaart'
   }
 }
@@ -122,7 +188,7 @@ export function cardTypeLabel(type: CardType): string {
  *  gebruikt zijn beeld als achtergrond — dat hoorde hier dus ook bij, anders
  *  staat er een foto op de kaart die je nergens kunt bewerken. */
 export function typeUsesMedia(type: CardType): boolean {
-  return type !== 'text'
+  return type !== 'text' && type !== 'chart'
 }
 
 /** Heeft dit type een tweede beeld? Alleen de vergelijkkaart, en dan alleen
@@ -155,9 +221,21 @@ export function normaliseDoc(raw: unknown): TimelineDoc {
   return {
     version: DOC_VERSION,
     name: typeof input.name === 'string' && input.name ? input.name : basis.name,
-    settings: { ...basis.settings, ...(input.settings ?? {}) },
+    settings: normaliseSettings(input.settings, basis.settings),
     theme: veiligThema(input.theme, basis.theme),
     cards,
+  }
+}
+
+function normaliseSettings(raw: unknown, basis: Settings): Settings {
+  const input = (raw && typeof raw === 'object' ? raw : {}) as Partial<Settings>
+  return {
+    ...basis,
+    ...input,
+    // Bestanden van vóór de eigen volgorde kennen het veld niet; die
+    // sorteerden altijd op datum.
+    order: input.order === 'manual' ? 'manual' : 'date',
+    direction: input.direction === 'desc' ? 'desc' : 'asc',
   }
 }
 
@@ -237,6 +315,7 @@ function normaliseCard(raw: unknown): Card {
     compareTintB: veiligeKleurOfNull(input.compareTintB),
     graphicFit: input.graphicFit === 'vullend' ? 'vullend' : 'kader',
     graphicFrameColor: veiligeKleurOfNull(input.graphicFrameColor) ?? basis.graphicFrameColor,
+    chart: normaliseChart(input.chart),
     media,
     media2,
   }

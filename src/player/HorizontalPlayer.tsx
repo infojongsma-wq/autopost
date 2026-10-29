@@ -4,7 +4,7 @@ import { rgba } from '../model/palette'
 import { kaartThema } from '../model/doc'
 import { CardView } from './CardView'
 import { Axis } from './Axis'
-import { asPositieVoor } from './VerticalPlayer'
+import { RUST_MS, asPositieVoor } from './VerticalPlayer'
 
 interface Props {
   cards: Card[]
@@ -14,6 +14,7 @@ interface Props {
   settings: Settings
   theme: Theme
   focusCardId?: string | null
+  onActiveCard?: (id: string) => void
 }
 
 const MemoCard = memo(CardView)
@@ -39,6 +40,7 @@ export function HorizontalPlayer({
   settings,
   theme,
   focusCardId,
+  onActiveCard,
 }: Props) {
   const stripRef = useRef<HTMLDivElement>(null)
   /** Afstand tussen twee kaarten: breedte plus tussenruimte. */
@@ -136,16 +138,39 @@ export function HorizontalPlayer({
     return () => el.removeEventListener('wheel', opWiel)
   }, [springNaar, aantal])
 
-  // Kiest de redacteur links een moment, dan schuift de strip ernaartoe.
-  const laatsteFocus = useRef<string | null>(null)
+  // Kiest de redacteur links een moment, dan schuift de strip ernaartoe —
+  // ook als die kaart zelf van plek verandert.
   useEffect(() => {
     if (!focusCardId || stap === 0) return
-    if (laatsteFocus.current === focusCardId) return
-    laatsteFocus.current = focusCardId
     const index = cards.findIndex((c) => c.id === focusCardId)
     if (index < 0) return
-    stripRef.current?.scrollTo({ left: index * stap, behavior: 'auto' })
+    const el = stripRef.current
+    if (!el || Math.abs(el.scrollLeft - index * stap) < 2) return
+    el.scrollTo({ left: index * stap, behavior: 'auto' })
   }, [focusCardId, stap, cards])
+
+  // Komt de strip tot rust, dan hoort de editor welke kaart er staat.
+  const kaartenRef = useRef(cards)
+  kaartenRef.current = cards
+  const meldRef = useRef(onActiveCard)
+  meldRef.current = onActiveCard
+  useEffect(() => {
+    const el = stripRef.current
+    if (!el || stap === 0) return
+    let timer = 0
+    const opScroll = () => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        const kaart = kaartenRef.current[Math.round(el.scrollLeft / stap)]
+        if (kaart) meldRef.current?.(kaart.id)
+      }, RUST_MS)
+    }
+    el.addEventListener('scroll', opScroll, { passive: true })
+    return () => {
+      el.removeEventListener('scroll', opScroll)
+      window.clearTimeout(timer)
+    }
+  }, [stap])
 
   const opToets = useCallback(
     (e: React.KeyboardEvent) => {
