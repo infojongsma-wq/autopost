@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Card, Settings, Theme, TimelineDoc } from './model/types'
-import { emptyCard, emptyDoc, orderedCards } from './model/doc'
+import {
+  emptyCard,
+  emptyDoc,
+  orderedCards,
+  verplaatsKaart,
+  voegKaartToe,
+  zetVolgorde,
+} from './model/doc'
 import { useHistory, MAX_STEPS } from './model/history'
 import {
   autosave,
@@ -14,8 +21,11 @@ import {
 import { demoDoc } from './model/demo'
 import { embedCode, maakEmbed } from './model/embed'
 import {
+  bewaarInWerkmap,
+  bewaarOpslagVoorkeur,
   bewaarPublicatieadres,
   kanInMapPubliceren,
+  leesOpslagVoorkeur,
   leesPublicatieadres,
   onthoudenMapNaam,
   publiceerInMap,
@@ -65,6 +75,10 @@ export function App() {
   const [mapNaam, setMapNaam] = useState<string | null>(null)
   /** Het adres van de tijdlijnenmap op de site; maakt de iframe-code af. */
   const [basisUrl, setBasisUrl] = useState(() => leesPublicatieadres())
+  /** Het document dat op een plek wacht: de keuzedialoog voor het opslaan. */
+  const [opslaanKeuze, setOpslaanKeuze] = useState<TimelineDoc | null>(null)
+  /** Waar Opslaan op dit moment heen gaat, voor de voetnoot in Opslaan als…. */
+  const [opslagInfo, setOpslagInfo] = useState<string | null>(null)
   /** Vraagt om een naam. Onthoudt wat er daarna moet gebeuren, zodat 'Opslaan'
    *  op een naamloze tijdlijn niet doodloopt maar eerst de naam vraagt en dan
    *  alsnog opslaat. */
@@ -112,6 +126,36 @@ export function App() {
   const selected =
     doc.cards.find((c) => c.id === selectedId) ?? orderedCards(doc)[0] ?? null
 
+  /**
+   * De voorvertoning kiest een andere kaart. Stond de cursor in een veld van
+   * het bewerkpaneel, dan gaat hij naar hetzelfde veld van de nieuwe kaart —
+   * anders verdwijnt hij met het oude formulier en loopt wat je daarna typt
+   * stilletjes in het niets.
+   */
+  const paneelRef = useRef<HTMLDivElement>(null)
+  const veldNaWissel = useRef<string | null>(null)
+  const huidigeSelectie = useRef<string | null>(null)
+  huidigeSelectie.current = selected?.id ?? null
+  const volgVoorvertoning = useCallback((id: string) => {
+    if (id === huidigeSelectie.current) return
+    const actief = document.activeElement
+    if (actief instanceof HTMLElement && paneelRef.current?.contains(actief)) {
+      veldNaWissel.current = actief.closest('.fld')?.querySelector('.fld-label')?.textContent ?? ''
+    }
+    setSelectedId(id)
+  }, [])
+  useEffect(() => {
+    const label = veldNaWissel.current
+    const paneel = paneelRef.current
+    if (label === null || !paneel) return
+    veldNaWissel.current = null
+    const veld = Array.from(paneel.querySelectorAll('.fld')).find(
+      (f) => f.querySelector('.fld-label')?.textContent === label,
+    )
+    const doel = veld?.querySelector<HTMLElement>('input, textarea, select, [contenteditable]') ?? paneel
+    doel.focus({ preventScroll: true })
+  }, [selected?.id])
+
   const patchCard = useCallback(
     (patch: Partial<Card>, label?: string) => {
       if (!selected) return
@@ -132,12 +176,19 @@ export function App() {
     [history, selected],
   )
 
+  /** Een melding die vanzelf weer weggaat; voor successen, niet voor fouten. */
+  const flits = useCallback((tekst: string) => {
+    setMelding(tekst)
+    setTimeout(() => setMelding((huidig) => (huidig === tekst ? null : huidig)), 5000)
+  }, [])
+
   const voegToe = useCallback(() => {
     const kaart = emptyCard(doc.cards.length === 0 ? 'title' : 'image-text')
-    history.set((huidig) => ({ ...huidig, cards: [...huidig.cards, kaart] }))
+    const na = selected?.id ?? null
+    history.set((huidig) => voegKaartToe(huidig, kaart, na))
     setSelectedId(kaart.id)
     setTab('inhoud')
-  }, [history, doc.cards.length])
+  }, [history, doc.cards.length, selected])
 
   const verwijder = useCallback(
     (id: string) => {
@@ -149,10 +200,39 @@ export function App() {
           : 'Deze kaart verwijderen?\n\nJe kunt dit ongedaan maken met Ctrl+Z.',
       )
       if (!zeker) return
+      // De buurkaart wordt geselecteerd, niet de eerste: anders springt de
+      // voorvertoning na elke verwijdering terug naar het begin.
+      const volgorde = orderedCards(doc)
+      const plek = volgorde.findIndex((c) => c.id === id)
+      const buur = volgorde[plek + 1] ?? volgorde[plek - 1] ?? null
       history.set((huidig) => ({ ...huidig, cards: huidig.cards.filter((c) => c.id !== id) }))
-      if (selectedId === id) setSelectedId(null)
+      if (selected?.id === id) setSelectedId(buur?.id ?? null)
     },
-    [history, doc.cards, selectedId],
+    [history, doc, selected],
+  )
+
+  /** Slepen in de lijst. De eerste keer zet dat de eigen volgorde aan; dat
+   *  verdient een woord uitleg, anders lijkt de datum ineens niets meer te doen. */
+  const verplaats = useCallback(
+    (id: string, naar: number) => {
+      const wasDatum = doc.settings.order !== 'manual'
+      history.set((huidig) => verplaatsKaart(huidig, id, naar))
+      // De verplaatste kaart wordt de geselecteerde: zo laat de voorvertoning
+      // meteen zien waar hij in het verhaal terechtkwam.
+      setSelectedId(id)
+      if (wasDatum) {
+        flits('Eigen volgorde: de kaarten staan nu waar jij ze neerzet. Met ‘Op datum zetten’ boven de lijst gaat alles terug op datum.')
+      }
+    },
+    [history, doc.settings.order, flits],
+  )
+
+  const kiesVolgorde = useCallback(
+    (keuze: 'asc' | 'desc' | 'manual') => {
+      if (zetVolgorde(doc, keuze) === doc) return
+      history.set((huidig) => zetVolgorde(huidig, keuze))
+    },
+    [history, doc],
   )
 
   const patchSettings = useCallback(
@@ -224,6 +304,77 @@ export function App() {
   )
 
   /**
+   * Opslaan: in de werkmap als die gekozen is, anders eerst vragen waar.
+   * Wie 'altijd downloaden' koos, of een browser zonder mapondersteuning
+   * gebruikt, krijgt gewoon de download van altijd.
+   */
+  const slaOp = useCallback(
+    async (welk: TimelineDoc) => {
+      if (!kanInMapPubliceren() || leesOpslagVoorkeur() === 'download') {
+        await saveToFile(welk)
+        return
+      }
+      const bekend = await onthoudenMapNaam('werkmap').catch(() => null)
+      if (!bekend) {
+        setOpslaanKeuze(welk)
+        return
+      }
+      const naam = safeFileName(welk.name) + '.tijdlijn.json'
+      const uitkomst = await bewaarInWerkmap(naam, JSON.stringify(welk, null, 2))
+      if (uitkomst.ok) {
+        flits(`Opgeslagen in de map “${uitkomst.map}” als ${naam}.`)
+      } else if (uitkomst.reden !== 'geannuleerd') {
+        // De werkmap weigerde; het werk mag daar niet op wachten.
+        await saveToFile(welk)
+        setMelding('Opslaan in de werkmap lukte niet; het bestand is gedownload.')
+      }
+    },
+    [flits],
+  )
+
+  /** De keuze uit de dialoog: werkmap aanwijzen, of (voortaan) downloaden. */
+  const kiesWerkmap = useCallback(async () => {
+    const welk = opslaanKeuze
+    if (!welk) return
+    const naam = safeFileName(welk.name) + '.tijdlijn.json'
+    const uitkomst = await bewaarInWerkmap(naam, JSON.stringify(welk, null, 2))
+    if (uitkomst.ok) {
+      setOpslaanKeuze(null)
+      flits(`Opgeslagen in de map “${uitkomst.map}” als ${naam}.`)
+    } else if (uitkomst.reden !== 'geannuleerd') {
+      setOpslaanKeuze(null)
+      await saveToFile(welk)
+      setMelding('Opslaan in de werkmap lukte niet; het bestand is gedownload.')
+    }
+    // Geannuleerd: de kiezer weggeklikt; de dialoog blijft staan.
+  }, [opslaanKeuze, flits])
+
+  const kiesDownload = useCallback(
+    async (voortaan: boolean) => {
+      const welk = opslaanKeuze
+      if (!welk) return
+      if (voortaan) bewaarOpslagVoorkeur('download')
+      setOpslaanKeuze(null)
+      await saveToFile(welk)
+    },
+    [opslaanKeuze],
+  )
+
+  /** Waar gaat Opslaan nu heen? Voor de voetnoot in Opslaan als…. */
+  const vernieuwOpslagInfo = useCallback(async () => {
+    if (!kanInMapPubliceren()) return setOpslagInfo(null)
+    if (leesOpslagVoorkeur() === 'download') return setOpslagInfo('je downloads')
+    const naam = await onthoudenMapNaam('werkmap').catch(() => null)
+    setOpslagInfo(naam ? `de map “${naam}”` : 'een plek die bij het opslaan wordt gevraagd')
+  }, [])
+
+  const wijzigOpslag = useCallback(async () => {
+    await vergeetMap('werkmap')
+    bewaarOpslagVoorkeur('vraag')
+    void vernieuwOpslagInfo()
+  }, [vernieuwOpslagInfo])
+
+  /**
    * Exporteert de tijdlijn als embed en laat daarna zien hoe je hem plaatst.
    * De iframe-code erbij, want zonder die regel heeft het bestand geen nut en
    * gaat de redacteur hem toch ergens opzoeken.
@@ -274,8 +425,9 @@ export function App() {
     (waarvoor: 'opslaan' | 'embed') => {
       setNaamInvoer(doc.name)
       setVraagNaam(waarvoor)
+      if (waarvoor === 'opslaan') void vernieuwOpslagInfo()
     },
-    [doc.name],
+    [doc.name, vernieuwOpslagInfo],
   )
 
   /**
@@ -292,9 +444,9 @@ export function App() {
         return
       }
       if (waarvoor === 'embed') void exporteer()
-      else void saveToFile(doc)
+      else void slaOp(doc)
     },
-    [doc, vraag, exporteer],
+    [doc, vraag, exporteer, slaOp],
   )
 
   /** De naam vastleggen en doen waar het om begonnen was. Het bijgewerkte
@@ -311,8 +463,8 @@ export function App() {
     const waarvoor = vraagNaam
     setVraagNaam(null)
     if (waarvoor === 'embed') void exporteer(bijgewerkt)
-    else if (waarvoor === 'opslaan') void saveToFile(bijgewerkt)
-  }, [naamInvoer, doc, history, vraagNaam, exporteer])
+    else if (waarvoor === 'opslaan') void slaOp(bijgewerkt)
+  }, [naamInvoer, doc, history, vraagNaam, exporteer, slaOp])
 
   const codeRef = useRef<HTMLTextAreaElement>(null)
   const [gekopieerd, setGekopieerd] = useState(false)
@@ -347,6 +499,7 @@ export function App() {
   const embedKnopRef = useRef<HTMLButtonElement>(null)
   const naamRef = useRef<HTMLDivElement>(null)
   const helpRef = useRef<HTMLDivElement>(null)
+  const keuzeRef = useRef<HTMLDivElement>(null)
   const helpKnopRef = useRef<HTMLButtonElement>(null)
   const naamVeldRef = useRef<HTMLInputElement>(null)
   const opslaanKnopRef = useRef<HTMLButtonElement>(null)
@@ -363,6 +516,7 @@ export function App() {
   )
   useDialoog(vraagNaam !== null, naamRef, () => setVraagNaam(null), opslaanKnopRef)
   useDialoog(help, helpRef, () => setHelp(false), helpKnopRef)
+  useDialoog(opslaanKeuze !== null, keuzeRef, () => setOpslaanKeuze(null), opslaanKnopRef)
 
   // Sneltoetsen. Niet onderscheppen terwijl iemand in een tekstveld typt —
   // daar heeft de browser zijn eigen ongedaan-maken.
@@ -498,7 +652,9 @@ export function App() {
         >
           <div className="volledig-bar">
             <span className="volledig-naam">{doc.name}</span>
-            <span className="volledig-hint">Zo ziet het publiek de tijdlijn — Esc om te sluiten</span>
+            {/* Esc werkt niet zolang de focus in een HTML-graphic staat: toetsen
+                in dat afgeschermde kader bereiken de editor niet. De knop wel. */}
+            <span className="volledig-hint">Zo ziet het publiek de tijdlijn — Esc of Sluiten om terug te gaan</span>
             <Button onClick={() => setBekijk(false)} title="Sluiten (Esc)">
               Sluiten
             </Button>
@@ -507,6 +663,41 @@ export function App() {
             {/* Zonder focusCardId: hier begin je bij het begin van het verhaal,
                 niet bij de kaart die je toevallig aan het bewerken was. */}
             <Player doc={doc} />
+          </div>
+        </div>
+      )}
+
+      {opslaanKeuze !== null && (
+        <div
+          className="embed-waas"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Waar wil je opslaan?"
+          ref={keuzeRef}
+          tabIndex={-1}
+        >
+          <div className="embed-doos is-smal">
+            <h2 className="embed-kop">Waar wil je opslaan?</h2>
+            <p className="embed-uitleg">
+              Eén bestand met alles erin, ook de foto's. In de werkmap kan een
+              collega er later mee verder; de keuze wordt onthouden en daarna is
+              opslaan één klik.
+            </p>
+            <div className="embed-acties">
+              <Button onClick={() => void kiesWerkmap()} variant="primary">
+                Kies de werkmap…
+              </Button>
+              <Button onClick={() => void kiesDownload(false)}>Download het bestand</Button>
+            </div>
+            <div className="embed-knoppen">
+              <button
+                type="button"
+                className="embed-andere"
+                onClick={() => void kiesDownload(true)}
+              >
+                voortaan altijd downloaden
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -571,6 +762,14 @@ export function App() {
                 {vraagNaam === 'embed' ? '.html' : '.tijdlijn.json'}
               </code>
             </p>
+            {vraagNaam === 'opslaan' && opslagInfo && (
+              <p className="embed-hint-zacht">
+                Opslaan gaat naar {opslagInfo}.{' '}
+                <button type="button" className="embed-andere" onClick={() => void wijzigOpslag()}>
+                  wijzig
+                </button>
+              </p>
+            )}
             <div className="embed-knoppen">
               <Button onClick={() => setVraagNaam(null)} title="Sluiten (Esc)">
                 Annuleren
@@ -663,11 +862,17 @@ export function App() {
             }}
             onAdd={voegToe}
             onDelete={verwijder}
+            onMove={verplaats}
+            onSortByDate={() => kiesVolgorde(doc.settings.direction)}
           />
         </aside>
 
         <main className="stage">
-          <Preview doc={doc} focusCardId={selected?.id ?? null} />
+          {/* Twee kanten op: kies je links een moment, dan springt de
+              voorvertoning erheen; scrol je in de voorvertoning, dan volgt de
+              selectie — en daarmee het bewerkpaneel — de kaart die in beeld
+              staat. */}
+          <Preview doc={doc} focusCardId={selected?.id ?? null} onActiveCard={volgVoorvertoning} />
         </main>
 
         <aside className="panel panel-right">
@@ -703,13 +908,18 @@ export function App() {
             </button>
           </div>
 
-          <div className="panel-scroll">
+          <div className="panel-scroll" ref={paneelRef} tabIndex={-1}>
             {tab === 'inhoud' &&
               (selected ? (
                 // De sleutel dwingt een verse invulling af bij het wisselen van
                 // kaart. Zonder dat blijven meldingen over een foto van de vorige
                 // kaart staan bij de volgende.
-                <CardForm key={selected.id} card={selected} onChange={patchCard} />
+                <CardForm
+                  key={selected.id}
+                  card={selected}
+                  eigenVolgorde={doc.settings.order === 'manual'}
+                  onChange={patchCard}
+                />
               ) : (
                 <p className="panel-empty">Kies links een moment, of voeg er een toe.</p>
               ))}
@@ -724,6 +934,7 @@ export function App() {
                 theme={doc.theme}
                 onSettings={patchSettings}
                 onTheme={patchTheme}
+                onOrder={kiesVolgorde}
               />
             )}
           </div>

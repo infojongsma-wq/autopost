@@ -160,6 +160,10 @@
 .panel-right {
   border-left: 1px solid var(--ui-line);
 }
+.panel-scroll:focus {
+  /* Alleen een vangnet voor de focus na het wisselen van kaart; geen rand. */
+  outline: none;
+}
 .panel-scroll {
   flex: 1;
   min-height: 0;
@@ -327,6 +331,180 @@
   background: #ffecec;
   color: #b81c1c;
 }
+/* Slepen. De lijst is de maat voor offsetTop; tijdens het slepen schuiven de
+   andere kaarten opzij, daarna (zonder overgang) staan ze op hun nieuwe plek. */
+.cardlist-items {
+  position: relative;
+}
+.cardlist-items.is-slepen {
+  user-select: none;
+  cursor: grabbing;
+}
+.cardlist-items.is-slepen li {
+  transition: transform 0.16s ease;
+}
+.cardlist-items li.is-gesleept {
+  z-index: 2;
+  transition: none;
+}
+.cardlist-items li.is-gesleept .cli {
+  background: var(--ui-panel);
+  border-color: var(--ui-line);
+  box-shadow: 0 10px 28px rgba(19, 23, 32, 0.18);
+  cursor: grabbing;
+}
+.cardlist-items li.is-gesleept .cli-del {
+  visibility: hidden;
+}
+.cli-greep {
+  position: absolute;
+  left: -8px;
+  top: 0;
+  bottom: 0;
+  width: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  /* Op een aanraakscherm is dit de plek om te slepen; de rest van de kaart
+     scrolt gewoon door de lijst. */
+  touch-action: none;
+  opacity: 0;
+  color: var(--ui-ink-faint);
+}
+.cli-greep::before {
+  content: '';
+  width: 6px;
+  height: 14px;
+  background-image: radial-gradient(circle, currentColor 1.1px, transparent 1.4px);
+  background-size: 3px 4px;
+}
+.cardlist-items li:hover .cli-greep,
+.cardlist-items li.is-gesleept .cli-greep {
+  opacity: 1;
+}
+@media (pointer: coarse) {
+  .cli-greep {
+    opacity: 0.85;
+    width: 18px;
+    left: -10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cardlist-items.is-slepen li {
+    transition: none;
+  }
+}
+
+.cardlist-volgorde {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -4px 16px 8px;
+  padding: 6px 6px 6px 10px;
+  border-radius: 8px;
+  background: var(--ui-sunken);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ui-ink-soft);
+}
+.cardlist-opdatum {
+  margin-left: auto;
+  border: 1px solid var(--ui-line);
+  background: var(--ui-panel);
+  border-radius: 6px;
+  padding: 3px 8px;
+  font: inherit;
+  font-weight: 500;
+  color: var(--oost-blauw);
+  cursor: pointer;
+}
+.cardlist-opdatum:hover {
+  border-color: var(--oost-blauw);
+}
+
+.cli-thumb-html {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: var(--oost-blauw);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* ---------- HTML-graphic kiezen ---------- */
+
+.htmlveld {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px dashed var(--ui-line);
+  border-radius: var(--radius-input);
+  background: var(--ui-sunken);
+}
+.htmlveld.is-boven {
+  border-color: var(--oost-blauw);
+  background: var(--oost-lichtblauw);
+}
+.htmlveld-leeg {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ui-ink-soft);
+}
+.htmlveld-bestand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.htmlveld-icoon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: var(--oost-blauw);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+.htmlveld-naam {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 13px;
+}
+.htmlveld-naam strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.htmlveld-naam span {
+  color: var(--ui-ink-faint);
+  font-size: 12px;
+}
+.htmlveld-knoppen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.htmlveld .msg {
+  margin: 0;
+}
+
+.cli-thumb-grafiek {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--oost-donkerblauw, #131720);
+  fill: #ffaf16;
+}
+
 .cardlist-empty {
   padding: 4px 16px 16px;
   font-size: 13px;
@@ -398,6 +576,115 @@
 .form-block {
   border-top: 1px solid var(--ui-line-soft);
   padding-top: 15px;
+}
+
+/* ---------- grafiek: de cijfertabel ---------- */
+
+.grafiekform {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+.grafiekform-rij {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 10px;
+}
+.grafiektabel-vak {
+  max-height: 340px;
+  overflow: auto;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--radius-input);
+  background: var(--ui-sunken);
+}
+.grafiektabel {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.grafiektabel th,
+.grafiektabel td {
+  padding: 0;
+  border-bottom: 1px solid var(--ui-line-soft);
+}
+.grafiektabel th:first-child,
+.grafiektabel td:first-child {
+  width: auto;
+}
+.grafiektabel th:not(:first-child):not(:last-child),
+.grafiektabel td:not(:first-child):not(:last-child) {
+  width: 84px;
+  border-left: 1px solid var(--ui-line-soft);
+}
+.grafiektabel th:last-child,
+.grafiektabel td:last-child {
+  width: 26px;
+}
+.grafiektabel thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--ui-sunken);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--ui-ink-faint);
+}
+.grafiektabel thead th:first-child {
+  padding: 0 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.grafiektabel .inp {
+  border: 0;
+  border-radius: 0;
+  padding: 7px 9px;
+  font-size: 13px;
+  background: var(--ui-panel);
+  min-width: 0;
+}
+.grafiektabel thead .inp {
+  background: transparent;
+  font-weight: 600;
+  font-size: 12px;
+}
+.grafiektabel .inp:focus {
+  box-shadow: inset 0 0 0 2px var(--oost-blauw);
+  outline: none;
+}
+.grafiektabel-kop {
+  display: flex;
+  align-items: center;
+}
+.grafiektabel-getal {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.grafiektabel-getal.is-fout {
+  background: #ffecec;
+  box-shadow: inset 0 0 0 2px #e05252;
+}
+.grafiektabel-weg {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ui-ink-faint);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.grafiektabel-weg:hover {
+  background: #ffecec;
+  color: #b81c1c;
+}
+.grafiektabel-knoppen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
 }
 .form-h3 {
   margin: 0 0 10px;

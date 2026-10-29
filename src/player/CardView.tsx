@@ -1,10 +1,12 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import type { Card, Media, Theme } from '../model/types'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import type { Card, HtmlGraphic, Media, Theme } from '../model/types'
 import { formatDate } from '../model/dates'
 import { sanitizeRich } from '../model/richtext'
 import { afgeleid, rgba, tekstVoor } from '../model/palette'
 import { contrastRatio } from '../model/contrast'
 import { mediaStyle, creditLine } from './media'
+import { Grafiek } from './Grafiek'
+import { kaartThema } from '../model/doc'
 
 interface Props {
   card: Card
@@ -12,6 +14,9 @@ interface Props {
   /** Toont het tijdstip; wordt bepaald door de as, zodat kaart en as
    *  hetzelfde vertellen. */
   showTime: boolean
+  /** Staat de kaart (deels) in beeld? Een HTML-graphic laadt pas dan: zo
+   *  speelt zijn intro voor de lezer, en kan een verborgen graphic niets doen. */
+  inBeeld?: boolean
 }
 
 /**
@@ -20,7 +25,7 @@ interface Props {
  * Elk type vult dezelfde ruimte maar verdeelt hem anders. De kaart weet niets
  * van scrollen of van de as — dat zit in de speler eromheen.
  */
-export function CardView({ card, theme, showTime }: Props) {
+export function CardView({ card, theme, showTime, inBeeld = true }: Props) {
   const datum = formatDate(card.date, showTime)
 
   switch (card.type) {
@@ -36,6 +41,10 @@ export function CardView({ card, theme, showTime }: Props) {
       return <GraphicCard card={card} theme={theme} datum={datum} />
     case 'compare':
       return <CompareCard card={card} theme={theme} datum={datum} />
+    case 'chart':
+      return <ChartCard card={card} theme={theme} datum={datum} />
+    case 'html':
+      return <HtmlCard card={card} theme={theme} datum={datum} inBeeld={inBeeld} />
     case 'image-text':
     default:
       return <ImageTextCard card={card} theme={theme} datum={datum} />
@@ -371,6 +380,195 @@ function GraphicCard({ card, theme, datum }: { card: Card; theme: Theme; datum: 
       </div>
     </article>
   )
+}
+
+/**
+ * Een grafiek uit cijfers. Kop en een korte inleiding erboven, de grafiek
+ * neemt de rest van de kaart, de bron staat eronder — zoals de huisstijl het
+ * voorschrijft.
+ */
+function ChartCard({ card, theme, datum }: { card: Card; theme: Theme; datum: string }) {
+  // Met een eigen achtergrond rekent alles mee: tekst, as, en de kleuren van
+  // de reeksen worden gekozen tegen dít vlak, niet tegen dat van de tijdlijn.
+  const t = kaartThema(card, theme)
+  const { kop, tekst } = leesbaar(card, t)
+  const bron = card.chart.bron.trim()
+  return (
+    <article
+      className="pc pc-chartkaart"
+      style={card.backdrop ? { background: t.background, color: t.text } : undefined}
+    >
+      <div className="pc-inner">
+        <Meta datum={datum} theme={t} />
+        <Kop card={card} niveau={3} kleur={kop} />
+        {card.body && (
+          <p
+            className="pc-body pc-chartintro"
+            style={tekst ? { color: tekst } : undefined}
+            dangerouslySetInnerHTML={{ __html: sanitizeRich(card.body) }}
+          />
+        )}
+        <Grafiek chart={card.chart} theme={t} />
+        {bron && (
+          <p className="pc-credit pc-chartbron">
+            {/^bron\b/i.test(bron) ? bron : `Bron: ${bron}`}
+          </p>
+        )}
+      </div>
+    </article>
+  )
+}
+
+/**
+ * Een kant-en-klare interactieve graphic, als HTML-bestand.
+ *
+ * Hij draait in een afgeschermd kader: scripts mogen, maar vanuit een eigen,
+ * naamloze herkomst. Daardoor kan de graphic niet bij de editor, de opgeslagen
+ * mappen of de pagina van het artikel, en de pagina niet laten wegspringen.
+ * Een link in de graphic opent in een nieuw tabblad.
+ *
+ * Beeldvullend krijgt de graphic de hele kaart; zo'n bestand heeft meestal al
+ * een eigen titel en bron. Met kop staan datum en kop van de kaart erboven.
+ */
+function HtmlCard({
+  card,
+  theme,
+  datum,
+  inBeeld,
+}: {
+  card: Card
+  theme: Theme
+  datum: string
+  inBeeld: boolean
+}) {
+  const t = kaartThema(card, theme)
+  const stijl = card.backdrop ? { background: t.background, color: t.text } : undefined
+  const vullend = card.htmlFit === 'vullend'
+  const inhoud = !card.html ? (
+    <Empty theme={t} tekst="Nog geen HTML-bestand gekozen" />
+  ) : inBeeld ? (
+    <HtmlKader html={card.html} titel={card.title || card.html.naam || 'Interactieve graphic'} />
+  ) : null
+
+  // Ook beeldvullend binnen .pc-inner: die houdt ruimte vrij voor de as, zodat
+  // de datums niet over de graphic heen lopen.
+  return (
+    <article className={`pc pc-html ${vullend ? 'is-vullend' : ''}`} style={stijl}>
+      <div className="pc-inner">
+        {!vullend && <Meta datum={datum} theme={t} />}
+        {!vullend && card.title && <Kop card={card} niveau={3} kleur={leesbaar(card, t).kop} />}
+        <div className="pc-htmlvak">{inhoud}</div>
+      </div>
+    </article>
+  )
+}
+
+/**
+ * Het afgeschermde kader zelf.
+ *
+ * Een graphic mag zelf de focus niet pakken: dan springt een artikelpagina
+ * naar de tijdlijn, of verdwijnt wat de redacteur aan het typen was in de
+ * graphic. Gaat de focus het kader in terwijl de muis er niet bij was en
+ * niemand er met Tab heen ging, dan gaat hij terug naar waar hij was. Waar de
+ * muis ís, ziet deze pagina niet zodra hij boven de graphic hangt — die
+ * bewegingen gaan naar het kader — dus telt de laatste plek waar hij hier
+ * gezien werd: vlak bij of op de graphic betekent een klik van de lezer.
+ *
+ * In de filmstrip ligt er een doorzichtige laag over de graphic. Het
+ * muiswiel bladert daar de kaarten, maar dat signaal bereikt de tijdlijn niet
+ * vanuit een ander document; de laag vangt het op. Eén klik haalt de laag weg
+ * tot de kaart uit beeld gaat. In de verticale vorm is de laag er niet: daar
+ * loopt het scrollen vanzelf door naar de tijdlijn.
+ */
+function HtmlKader({ html, titel }: { html: HtmlGraphic; titel: string }) {
+  const ref = useRef<HTMLIFrameElement>(null)
+  const [bedienen, setBedienen] = useState(false)
+
+  useEffect(() => {
+    const kader = ref.current
+    // De tijdlijn waar dit kader in zit: daar gaat de focus heen als het kader
+    // verdwijnt terwijl het de focus had — bij bladeren vanuit de graphic.
+    const tijdlijn = kader?.closest('.vp')?.querySelector<HTMLElement>('.vp-scroller, .hp-strip') ?? null
+    let hadFocus = false
+    let vorige: Element | null = document.activeElement
+    let laatsteTab = -Infinity
+    let muis: { x: number; y: number } | null = null
+    const opMuis = (e: MouseEvent) => {
+      muis = { x: e.clientX, y: e.clientY }
+    }
+    const muisBijKader = () => {
+      const r = ref.current?.getBoundingClientRect()
+      if (!r || !muis) return false
+      const marge = 40
+      return muis.x >= r.left - marge && muis.x <= r.right + marge && muis.y >= r.top - marge && muis.y <= r.bottom + marge
+    }
+    const opFocus = (e: FocusEvent) => {
+      if (e.target !== kader) {
+        vorige = e.target as Element
+        hadFocus = false
+      }
+    }
+    const opToets = (e: KeyboardEvent) => {
+      if (e.key === 'Tab') laatsteTab = performance.now()
+    }
+    let timer = 0
+    const opBlur = () => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        if (document.activeElement !== kader) return
+        if (muisBijKader() || performance.now() - laatsteTab < 1000) {
+          hadFocus = true
+          return
+        }
+        if (vorige instanceof HTMLElement && vorige.isConnected && vorige !== document.body) {
+          vorige.focus({ preventScroll: true })
+        } else {
+          ref.current?.blur()
+        }
+      }, 0)
+    }
+    document.addEventListener('focusin', opFocus)
+    document.addEventListener('keydown', opToets, true)
+    document.addEventListener('mousemove', opMuis, { passive: true })
+    window.addEventListener('blur', opBlur)
+    return () => {
+      if (hadFocus || document.activeElement === kader) tijdlijn?.focus({ preventScroll: true })
+      document.removeEventListener('mousemove', opMuis)
+      document.removeEventListener('focusin', opFocus)
+      document.removeEventListener('keydown', opToets, true)
+      window.removeEventListener('blur', opBlur)
+      window.clearTimeout(timer)
+    }
+  }, [])
+
+  return (
+    <div className="pc-htmlkader">
+      <iframe
+        ref={ref}
+        className="pc-htmlframe"
+        title={titel}
+        srcDoc={html.inhoud}
+        sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
+        referrerPolicy="no-referrer"
+      />
+      {!bedienen && (
+        <button type="button" className="pc-htmllaag" onClick={() => setBedienen(true)}>
+          <span>Klik om de graphic te bedienen</span>
+        </button>
+      )}
+    </div>
+  )
+}
+
+/**
+ * De kleuren van kop en tekst op een kaart met een eigen achtergrond. Een
+ * eigen kleur blijft, zolang hij leesbaar is; valt hij weg — een blauwe kop op
+ * een blauw vlak — dan geldt de tekstkleur van dat vlak.
+ */
+function leesbaar(card: Card, t: Theme): { kop: string | null; tekst: string | null } {
+  const ok = (kleur: string | null, minimum: number) =>
+    kleur && contrastRatio(kleur, t.background) >= minimum ? kleur : card.backdrop ? t.text : kleur
+  return { kop: ok(card.headingColor, 3), tekst: ok(card.bodyColor, 4.5) }
 }
 
 /**
@@ -715,11 +913,15 @@ function Body({ html, lead, kleur }: { html: string; lead?: boolean; kleur?: str
 function Kop({
   card,
   niveau = 2,
+  kleur,
 }: {
   card: Card
   niveau?: 1 | 2 | 3
+  /** Een andere kleur dan die van de kaart, als die niet leesbaar is. */
+  kleur?: string | null
 }) {
-  const stijl = card.headingColor ? { color: card.headingColor } : undefined
+  const k = kleur !== undefined ? kleur : card.headingColor
+  const stijl = k ? { color: k } : undefined
   if (niveau === 1) return <h1 className="pc-h1" style={stijl}>{card.title || 'Naamloos dossier'}</h1>
   if (niveau === 3) return <h2 className="pc-h3" style={stijl}>{card.title}</h2>
   return <h2 className="pc-h2" style={stijl}>{card.title}</h2>
@@ -741,11 +943,11 @@ function Credit({ card }: { card: Card }) {
   return <p className="pc-credit">{regel}</p>
 }
 
-function Empty({ theme }: { theme: Theme }) {
+function Empty({ theme, tekst = 'Nog geen beeld gekozen' }: { theme: Theme; tekst?: string }) {
   const extra = afgeleid(theme)
   return (
     <p className="pc-empty" style={{ borderColor: extra.axisLine, color: extra.textMuted }}>
-      Nog geen beeld gekozen
+      {tekst}
     </p>
   )
 }

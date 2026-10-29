@@ -17,9 +17,11 @@ const MATEN: Record<Formaat, { breedte: number | null; hoogte: number | null }> 
 interface Props {
   doc: TimelineDoc
   focusCardId: string | null
+  /** De kaart die na het scrollen in beeld staat. */
+  onActiveCard?: (id: string) => void
 }
 
-export function Preview({ doc, focusCardId }: Props) {
+export function Preview({ doc, focusCardId, onActiveCard }: Props) {
   const [formaat, setFormaat] = useState<Formaat>('desktop')
   const maat = MATEN[formaat]
 
@@ -48,7 +50,7 @@ export function Preview({ doc, focusCardId }: Props) {
               : undefined
           }
         >
-          <Player doc={doc} focusCardId={focusCardId} />
+          <Player doc={doc} focusCardId={focusCardId} onActiveCard={onActiveCard} />
         </div>
       </div>
     </div>

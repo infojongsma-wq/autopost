@@ -10,10 +10,35 @@ publiceren.
 ## Wat er werkt
 
 - **Editor** — momenten toevoegen, datum, kop, tekst en beeld invullen. De
-  volgorde volgt automatisch uit de datum.
-- **Zeven soorten kaarten** — titelkaart, beeld met tekst, alleen beeld, alleen
-  tekst, citaat, graphic en vergelijken. Om te wisselen zonder je werk kwijt te
-  raken.
+  volgorde volgt automatisch uit de datum, tenzij de redacteur een moment in
+  de lijst naar een andere plek sleept: dan geldt een eigen volgorde, en de
+  datums blijven als opschrift op de as staan. Eén klik zet alles terug op
+  datum. Slepen gaat met de muis, met een vinger via een greepje, of met
+  Alt+pijl op het toetsenbord.
+- **Editor en voorvertoning lopen mee** — kies je links een moment, dan gaat
+  de voorvertoning erheen; scrol je in de voorvertoning, dan volgt de selectie
+  links en daarmee het bewerkpaneel de kaart die in beeld staat.
+- **Negen soorten kaarten** — titelkaart, beeld met tekst, alleen beeld, alleen
+  tekst, citaat, graphic, grafiek, HTML-graphic en vergelijken. Om te wisselen zonder je
+  werk kwijt te raken.
+- **Grafiek uit cijfers** — kolommen, liggende staven of een lijn, met
+  hooguit drie reeksen. Cijfers typ je in een kleine tabel of plak je
+  rechtstreeks uit Excel of Google Sheets (Nederlandse en Engelse notatie). De
+  speler tekent de grafiek zelf in SVG, volgens de grafiekregels van de
+  huisstijl: vlakke kleuren, alleen een as links en onder, staven vanaf nul, de
+  getallen erbij en een bronregel eronder. Kleuren kiest de editor automatisch
+  passend bij de achtergrond, of je kiest ze zelf; één staaf kan uitgelicht
+  worden terwijl de rest gedempt blijft. De lezer ziet bij aanwijzen,
+  aantikken of de pijltjestoetsen de precieze waarden; voor schermlezers staan
+  alle cijfers in een verborgen tabel. De staven groeien uit de as zodra de
+  kaart in beeld komt, behalve bij wie beweging heeft uitgezet. De kaart kan
+  een eigen achtergrondkleur krijgen; tekst, as en reekskleuren volgen.
+- **HTML-graphic** — een kant-en-klare interactieve graphic als één
+  zelfstandig HTML-bestand. Het bestand gaat in het document mee, net als de
+  foto's, en speelt af in een iframe met `sandbox="allow-scripts"` via
+  `srcdoc`: de scripts draaien in een eigen, naamloze herkomst en kunnen niet
+  bij de editor, de bewaarde mappen of de pagina van het artikel. Beeldvullend
+  of met datum en kop van de kaart erboven; ook met een eigen achtergrond.
 - **Vergelijken** — twee beelden met één tekst, twee beelden met twee teksten,
   of één beeld met twee teksten. Beide beelden krijgen altijd dezelfde maat en
   beide tekstblokken ook; is de ene tekst korter, dan blijft er onderin ruimte
@@ -64,11 +89,13 @@ publiceren.
   Escape sluit hem weer.
 - **Help** — de gebruiksaanwijzing in de editor zelf: de werkwijze, het
   publiceren, de eenmalige inrichting en de sneltoetsen.
-- **Opslaan en openen** — als bestand op je eigen computer (Ctrl+S), of onder
-  een andere naam met *Opslaan als…* (Ctrl+Shift+S). De naam boven in de balk
-  bepaalt hoe het bestand gaat heten; sla je op zonder naam, dan wordt er eerst
-  om gevraagd. Tussentijds bewaart de editor automatisch, zodat een
-  dichtgeklapte laptop niets kost.
+- **Opslaan en openen** — één bestand met alles erin (Ctrl+S), of onder een
+  andere naam met *Opslaan als…* (Ctrl+Shift+S). De eerste keer vraagt de
+  editor waar: wijs de gedeelde werkmap aan en daarna is opslaan één klik
+  rechtstreeks in die map (Chrome en Edge; anders downloaden). De naam boven
+  in de balk bepaalt hoe het bestand gaat heten; sla je op zonder naam, dan
+  wordt er eerst om gevraagd. Tussentijds bewaart de editor automatisch, zodat
+  een dichtgeklapte laptop niets kost.
 - **Exporteren voor de site** — de knop *Embed* maakt van je tijdlijn één
   HTML-bestand met alles erin: de speler, je foto's en de fonts. Dat bestand
   zet je op de webserver en haal je met een iframe in een artikel. Geen server,
@@ -121,6 +148,17 @@ komt.
 Let op: wat je exporteert wordt gepubliceerd. Het voorbeelddossier bevat foto's
 van derden en is testmateriaal — daar hoort eigen of gelicentieerd beeld in
 voordat er iets online gaat.
+
+## De map `voorbeelden/`
+
+Voor het testen van de inbedding, zonder eerst zelf iets te exporteren:
+
+- `droogte-in-overijssel.html` — het voorbeelddossier als kant-en-klaar,
+  zelfstandig embed-bestand, precies wat de knop *Embed* oplevert.
+- `testpagina.html` — een nagebootst artikel met de tijdlijn erin.
+
+Zet die twee samen in één map op een webserver en open de testpagina: zo test
+een beheerder de hele keten (serveren, iframe, scrollgedrag) in één keer.
 
 ## Online zetten met Vercel
 

@@ -4,7 +4,7 @@ import { rgba } from '../model/palette'
 import { kaartThema } from '../model/doc'
 import { CardView } from './CardView'
 import { Axis } from './Axis'
-import { asPositieVoor } from './VerticalPlayer'
+import { RUST_MS, asPositieVoor } from './VerticalPlayer'
 
 interface Props {
   cards: Card[]
@@ -14,6 +14,7 @@ interface Props {
   settings: Settings
   theme: Theme
   focusCardId?: string | null
+  onActiveCard?: (id: string) => void
 }
 
 const MemoCard = memo(CardView)
@@ -39,6 +40,7 @@ export function HorizontalPlayer({
   settings,
   theme,
   focusCardId,
+  onActiveCard,
 }: Props) {
   const stripRef = useRef<HTMLDivElement>(null)
   /** Afstand tussen twee kaarten: breedte plus tussenruimte. */
@@ -136,20 +138,108 @@ export function HorizontalPlayer({
     return () => el.removeEventListener('wheel', opWiel)
   }, [springNaar, aantal])
 
-  // Kiest de redacteur links een moment, dan schuift de strip ernaartoe.
-  const laatsteFocus = useRef<string | null>(null)
+  // Twee kanten op. Kiest de redacteur links een moment, dan gaat de speler
+  // erheen — ook als die kaart van plek verandert door een andere datum of
+  // door slepen. En komt het scrollen hier tot rust, dan meldt de speler welke
+  // kaart er staat, zodat de editor die selecteert. Wat de speler zelf meldde,
+  // komt als selectie terug; daar hoeft hij niet opnieuw heen, want de lezer
+  // kan alweer verder zijn.
+  const kaartenRef = useRef(cards)
+  kaartenRef.current = cards
+  const meldRef = useRef(onActiveCard)
+  meldRef.current = onActiveCard
+  const gemeld = useRef<string | null>(null)
+  /** Scrollt de lezer nog, of ligt er een vinger op het scherm? */
+  const bezig = useRef(false)
+  const rustTimer = useRef(0)
+  const vorige = useRef<{ id: string | null; index: number; maat: number }>({ id: null, index: -1, maat: 0 })
+
   useEffect(() => {
     if (!focusCardId || stap === 0) return
-    if (laatsteFocus.current === focusCardId) return
-    laatsteFocus.current = focusCardId
     const index = cards.findIndex((c) => c.id === focusCardId)
     if (index < 0) return
-    stripRef.current?.scrollTo({ left: index * stap, behavior: 'auto' })
+    const v = vorige.current
+    vorige.current = { id: focusCardId, index, maat: stap }
+    const zelfde = v.id === focusCardId
+    if (zelfde && v.index === index && v.maat === stap) return
+    if (!zelfde) {
+      const vanSpeler = focusCardId === gemeld.current
+      gemeld.current = null
+      if (vanSpeler) return
+      // Een klik in de lijst gaat voor een melding die nog onderweg is.
+      window.clearTimeout(rustTimer.current)
+      bezig.current = false
+    } else if (bezig.current) {
+      // De kaart verschoof, of het kader veranderde van maat, terwijl de lezer
+      // scrolt: niet aan hem trekken. Het vastklikken op een hele kaart en de
+      // melding daarna brengen speler en selectie weer gelijk.
+      return
+    }
+    const el = stripRef.current
+    if (!el || Math.abs(el.scrollLeft - index * stap) < 2) return
+    // Zonder vloeiend schuiven: bij het doorklikken door een lijst wil je er
+    // meteen zijn, niet acht keer een animatie afwachten.
+    el.scrollTo({ left: index * stap, behavior: 'auto' })
   }, [focusCardId, stap, cards])
+
+  // Pas bij rust melden, anders wisselt het bewerkpaneel bij elke kaart die
+  // voorbijschuift. Zolang er een vinger ligt, is het niet rustig — ook niet
+  // als die even stilhoudt.
+  useEffect(() => {
+    const el = stripRef.current
+    if (!el || stap === 0) return
+    let vingers = 0
+    const meld = () => {
+      bezig.current = false
+      const index = Math.round(el.scrollLeft / stap)
+      // Altijd op een hele kaart eindigen. Verandert het kader van maat terwijl
+      // er gescrold wordt, dan klikt de browser niet altijd opnieuw vast.
+      if (Math.abs(el.scrollLeft - index * stap) > 2) el.scrollTo({ left: index * stap, behavior: 'auto' })
+      const kaart = kaartenRef.current[index]
+      if (!kaart || !meldRef.current) return
+      gemeld.current = kaart.id
+      meldRef.current(kaart.id)
+    }
+    const wacht = () => {
+      window.clearTimeout(rustTimer.current)
+      if (vingers === 0) rustTimer.current = window.setTimeout(meld, RUST_MS)
+    }
+    const opScroll = () => {
+      bezig.current = true
+      wacht()
+    }
+    const neer = () => {
+      vingers++
+      window.clearTimeout(rustTimer.current)
+    }
+    const op = () => {
+      vingers = Math.max(0, vingers - 1)
+      if (bezig.current) wacht()
+    }
+    el.addEventListener('scroll', opScroll, { passive: true })
+    el.addEventListener('touchstart', neer, { passive: true })
+    el.addEventListener('touchend', op, { passive: true })
+    el.addEventListener('touchcancel', op, { passive: true })
+    return () => {
+      el.removeEventListener('scroll', opScroll)
+      el.removeEventListener('touchstart', neer)
+      el.removeEventListener('touchend', op)
+      el.removeEventListener('touchcancel', op)
+      window.clearTimeout(rustTimer.current)
+    }
+  }, [stap])
 
   const opToets = useCallback(
     (e: React.KeyboardEvent) => {
       const huidig = Math.round(progress)
+      // Bladeren vanuit iets binnen een kaart (een grafiek): de focus gaat mee
+      // naar de tijdlijn, anders blijft hij achter op een kaart die uit beeld
+      // schuift en doen de pijltjes daarna niets meer.
+      const bladeren = ['ArrowLeft', 'ArrowRight', 'PageDown', 'PageUp', ' ', 'Home', 'End']
+      if (e.target !== e.currentTarget && bladeren.includes(e.key)) {
+        const speler = e.currentTarget as HTMLElement
+        speler.focus({ preventScroll: true })
+      }
       switch (e.key) {
         case 'ArrowRight':
         case 'PageDown':
@@ -176,6 +266,28 @@ export function HorizontalPlayer({
   )
 
   const huidig = Math.round(progress)
+
+  // Blijft de focus achter op een kaart die uit beeld gaat — in een grafiek,
+  // of binnen een HTML-graphic waar de toetsen de tijdlijn niet bereiken —
+  // dan gaat hij naar de tijdlijn zelf. Alleen als de focus al in de speler
+  // zat: de cursor van de redacteur in het bewerkpaneel blijft waar hij is.
+  const rootRef = useRef<HTMLDivElement>(null)
+  const focusInSpeler = useRef(false)
+  useEffect(() => {
+    const opFocus = (e: FocusEvent) => {
+      focusInSpeler.current = !!rootRef.current?.contains(e.target as Node)
+    }
+    document.addEventListener('focusin', opFocus)
+    return () => document.removeEventListener('focusin', opFocus)
+  }, [])
+  useEffect(() => {
+    const root = rootRef.current
+    if (!focusInSpeler.current || !root) return
+    const actief = document.activeElement
+    const kaart = root.querySelectorAll('.hp-slide')[huidig]
+    if (actief && actief !== document.body && (!root.contains(actief) || kaart?.contains(actief))) return
+    stripRef.current?.focus({ preventScroll: true })
+  }, [huidig])
   const asPositie = asPositieVoor(progress, axisIndex)
   const asThema = cards[huidig] ? kaartThema(cards[huidig], theme) : theme
 
@@ -187,6 +299,7 @@ export function HorizontalPlayer({
 
   return (
     <div
+      ref={rootRef}
       className={`vp hp hp-axis-${asPlek}`}
       style={{
         background: theme.background,
@@ -211,7 +324,7 @@ export function HorizontalPlayer({
       >
         {cards.map((card, i) => (
           <div key={card.id} className={`hp-slide ${i === huidig ? 'is-actief' : ''}`}>
-            <MemoCard card={card} theme={theme} showTime={showTime[i]} />
+            <MemoCard card={card} theme={theme} showTime={showTime[i]} inBeeld={Math.abs(i - progress) < 1} />
           </div>
         ))}
       </div>
