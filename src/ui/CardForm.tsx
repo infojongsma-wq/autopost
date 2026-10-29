@@ -92,11 +92,7 @@ export function CardForm({ card, eigenVolgorde = false, onChange }: Props) {
       <Field label="Soort kaart">
         <Select
           value={card.type}
-          // Een nieuwe HTML-graphic heeft meestal een eigen titel; dan past
-          // beeldvullend beter dan nog een kop erboven.
-          onChange={(v) =>
-            onChange(v === 'html' && !card.html ? { type: v, graphicFit: 'vullend' } : { type: v })
-          }
+          onChange={(v) => onChange({ type: v })}
           options={TYPES.map((t) => ({ value: t, label: cardTypeLabel(t) }))}
         />
       </Field>
@@ -284,8 +280,8 @@ export function CardForm({ card, eigenVolgorde = false, onChange }: Props) {
           >
             <Segmented
               label="Plaatsing van de graphic"
-              value={card.graphicFit}
-              onChange={(v) => onChange({ graphicFit: v })}
+              value={card.htmlFit}
+              onChange={(v) => onChange({ htmlFit: v })}
               options={[
                 { value: 'vullend', label: 'Beeldvullend' },
                 { value: 'kader', label: 'Met datum en kop' },

@@ -1250,6 +1250,46 @@
 .pc-html:not(.is-vullend) .pc-htmlframe {
   border-radius: var(--radius-card);
 }
+.pc-htmlkader {
+  position: absolute;
+  inset: 0;
+}
+/* De laag die in de filmstrip het muiswiel opvangt; zie HtmlKader. */
+.pc-htmllaag {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 0 0 14px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  align-items: end;
+  justify-items: center;
+  font: inherit;
+}
+.hp .pc-htmllaag {
+  display: grid;
+}
+.pc-htmllaag span {
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(19, 23, 32, 0.78);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.pc-htmllaag:hover span,
+.pc-htmllaag:focus-visible span {
+  opacity: 1;
+}
+/* Een vlakje voor een reeks in de uitleg krijgt een randje in de kleur van
+   de uitleg, anders verdwijnt een reeks in de tekstkleur erin. */
+.pc-chartuitleg .pc-chartstaal {
+  box-shadow: 0 0 0 1px currentColor;
+}
 
 /* De staven groeien uit de nullijn en de lijn tekent zich zodra de kaart in
    beeld komt. Alleen voor wie beweging niet heeft uitgezet: zonder deze regels

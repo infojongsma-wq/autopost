@@ -122,11 +122,14 @@ export function CardList({ doc, selectedId, onSelect, onAdd, onDelete, onMove, o
     // Niet voorbij de eerste of de laatste plek: daar is niets, en een kaart
     // die verder zakt, rekt de lijst op tot hij eindeloos meescrolt.
     const laatste = s.boven.length - 1
-    const dy = Math.min(
-      s.boven[laatste] - s.boven[s.van],
-      Math.max(s.boven[0] - s.boven[s.van], clientY - s.y0 + (lijst.scrollTop - s.scroll0)),
-    )
-    setSleep({ id: s.id, van: s.van, naar: doelVoor(s, dy), dy })
+    const ruw = clientY - s.y0 + (lijst.scrollTop - s.scroll0)
+    const min = s.boven[0] - s.boven[s.van]
+    const max = s.boven[laatste] - s.boven[s.van]
+    const dy = Math.min(max, Math.max(min, ruw))
+    // Tegen de rand aan betekent: helemaal bovenaan of helemaal onderaan,
+    // ook als de kaarten daar een andere hoogte hebben dan de gesleepte.
+    const naar = ruw >= max ? laatste : ruw <= min ? 0 : doelVoor(s, dy)
+    setSleep({ id: s.id, van: s.van, naar, dy })
   }
 
   // Meescrollen bij de rand: zolang de muis daar stilhangt, moet de lijst

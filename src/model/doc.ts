@@ -64,6 +64,7 @@ export function emptyCard(type: CardType = 'image-text'): Card {
     graphicFrameColor: '#FFFFFF',
     chart: emptyChart(),
     html: null,
+    htmlFit: 'vullend',
     backdrop: null,
   }
 }
@@ -259,7 +260,9 @@ export function kaartThema(card: Card, thema: Theme): Theme {
         : card.type === 'chart' || card.type === 'html'
           ? card.backdrop
           : null
-  if (!eigen) return thema
+  // Dezelfde kleur als de tijdlijn gekozen? Dan hoort er ook niets te
+  // veranderen — anders werd het geel op Oost Blauw ineens wit.
+  if (!eigen || eigen.toLowerCase() === thema.background.toLowerCase()) return thema
   return {
     ...thema,
     background: eigen,
@@ -322,6 +325,7 @@ function normaliseCard(raw: unknown): Card {
     graphicFrameColor: veiligeKleurOfNull(input.graphicFrameColor) ?? basis.graphicFrameColor,
     chart: normaliseChart(input.chart),
     html: leesHtmlGraphic(input.html),
+    htmlFit: input.htmlFit === 'kader' ? 'kader' : 'vullend',
     backdrop: veiligeKleurOfNull(input.backdrop),
     media,
     media2,

@@ -652,7 +652,9 @@ export function App() {
         >
           <div className="volledig-bar">
             <span className="volledig-naam">{doc.name}</span>
-            <span className="volledig-hint">Zo ziet het publiek de tijdlijn — Esc om te sluiten</span>
+            {/* Esc werkt niet zolang de focus in een HTML-graphic staat: toetsen
+                in dat afgeschermde kader bereiken de editor niet. De knop wel. */}
+            <span className="volledig-hint">Zo ziet het publiek de tijdlijn — Esc of Sluiten om terug te gaan</span>
             <Button onClick={() => setBekijk(false)} title="Sluiten (Esc)">
               Sluiten
             </Button>

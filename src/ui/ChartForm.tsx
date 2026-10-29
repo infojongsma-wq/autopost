@@ -152,7 +152,14 @@ export function ChartForm({ chart, onChange }: Props) {
       const rij = Number(doel?.dataset.rij ?? 0)
       const kol = Number(doel?.dataset.kol ?? 0)
       e.preventDefault()
-      const cellen = rijen.map((r) => r[0])
+      let cellen = rijen.map((r) => r[0])
+      // Eén kolom uit Excel met zijn kop erboven ('Inwoners', dan getallen):
+      // die kop is de naam van de reeks, geen getal in de eerste rij.
+      let naam: string | null = null
+      if (kol > 0 && cellen.length > 1 && leesGetal(cellen[0]) === null && /[a-z]/i.test(cellen[0])) {
+        naam = cellen[0]
+        cellen = cellen.slice(1)
+      }
       const nodig = Math.min(MAX_LABELS, Math.max(n, rij + cellen.length))
       const verleng = <T,>(lijst: T[], leeg: T) => [...lijst, ...Array.from({ length: nodig - lijst.length }, () => leeg)]
       const labels = verleng(chart.labels, '')
@@ -163,10 +170,11 @@ export function ChartForm({ chart, onChange }: Props) {
         if (kol === 0) labels[i] = cel
         else if (reeksen[kol - 1]) reeksen[kol - 1].waarden[i] = leesGetal(cel)
       })
+      if (naam !== null && reeksen[kol - 1]) reeksen[kol - 1].naam = naam
       zet({ labels, reeksen })
       naPlakken.current = true
       setPlakMelding(
-        `${cellen.length} ${kol === 0 ? 'labels' : 'getallen'} overgenomen${
+        `${cellen.length} ${kol === 0 ? 'labels' : 'getallen'} overgenomen${naam !== null ? `, reeks ‘${naam}’` : ''}${
           rij + cellen.length > MAX_LABELS ? `; meer dan ${MAX_LABELS} rijen past niet` : ''
         }. Ctrl+Z zet het terug.`,
       )

@@ -23,11 +23,11 @@ const LETTER = 0.57
 
 const breedte = (tekst: string, fs: number) => tekst.length * fs * LETTER
 
-/** 200 → 0 decimalen, 2,5 → 1, 0,25 → 2. */
+/** 200 → 0 decimalen, 2,5 → 1, 0,25 → 2 — tot vier, net als de getallen. */
 function decimalenVanStap(stap: number): number {
   const tekst = String(Number(Math.abs(stap).toFixed(6)))
   const punt = tekst.indexOf('.')
-  return punt < 0 ? 0 : Math.min(3, tekst.length - punt - 1)
+  return punt < 0 ? 0 : Math.min(4, tekst.length - punt - 1)
 }
 
 const stapVan = (stappen: number[]) => (stappen.length > 1 ? stappen[1] - stappen[0] : 1)
@@ -76,18 +76,23 @@ function categorieLabels(
     return { i, tekst, x, links: x - half, rechts: x + half }
   }
   const u = uitgelicht !== null && uitgelicht < labels.length ? doos(uitgelicht) : null
-  const uit: { i: number; tekst: string; x: number }[] = []
+  const uit: ReturnType<typeof doos>[] = []
+  const raakt = (a: ReturnType<typeof doos>, b: ReturnType<typeof doos>) =>
+    a.rechts + fs * 0.5 > b.links && a.links - fs * 0.5 < b.rechts
   for (let i = 0; i < labels.length; i++) {
-    if (i === uitgelicht) {
-      if (u) uit.push(u)
-      continue
+    const d = i === uitgelicht ? u : i % stap === 0 ? doos(i) : null
+    if (!d) continue
+    if (u && d !== u && raakt(d, u)) continue
+    // Een label tegen de rand aan schuift naar binnen en kan dan zijn buurman
+    // raken: dan wijkt de buurman, behalve als die uitgelicht is.
+    const vorige = uit[uit.length - 1]
+    if (vorige && raakt(vorige, d)) {
+      if (vorige === u) continue
+      uit.pop()
     }
-    if (i % stap !== 0) continue
-    const d = doos(i)
-    if (u && d.rechts + fs * 0.5 > u.links && d.links - fs * 0.5 < u.rechts) continue
     uit.push(d)
   }
-  return uit
+  return uit.map(({ i, tekst, x }) => ({ i, tekst, x }))
 }
 
 interface Tekening {

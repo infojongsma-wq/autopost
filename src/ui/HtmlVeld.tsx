@@ -48,7 +48,11 @@ export function HtmlVeld({ html, onChange }: Props) {
         return
       }
       const inhoud = await bestand.text()
-      if (!/<(html|body|head|svg|div|canvas|script|style)[\s>]/i.test(inhoud)) {
+      // Een HTML-bestand mag html, head en body weglaten; de naam of het type
+      // zegt genoeg. Alleen wat duidelijk geen tekst is, gaat terug.
+      const heetHtml = /\.html?$/i.test(bestand.name) || bestand.type === 'text/html'
+      const lijktHtml = /<!doctype html|<[a-z][a-z0-9-]*[\s>/]/i.test(inhoud)
+      if (inhoud.includes('\u0000') || (!heetHtml && !lijktHtml)) {
         setFout('Dit lijkt geen HTML-bestand. Kies een bestand dat eindigt op .html.')
         return
       }

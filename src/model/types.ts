@@ -273,6 +273,9 @@ export interface Card {
 
   /** Alleen bij type 'html'. */
   html: HtmlGraphic | null
+  /** Beeldvullend, of met datum en kop van de kaart erboven. Een eigen veld:
+   *  even naar HTML-graphic wisselen mag de vorm van een graphic niet raken. */
+  htmlFit: GraphicFit
 
   /** De achtergrond van een grafiek of HTML-graphic; null = volg de
    *  tijdlijn. Tekst en as passen zich erop aan. */

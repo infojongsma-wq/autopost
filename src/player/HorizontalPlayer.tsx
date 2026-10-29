@@ -266,6 +266,28 @@ export function HorizontalPlayer({
   )
 
   const huidig = Math.round(progress)
+
+  // Blijft de focus achter op een kaart die uit beeld gaat — in een grafiek,
+  // of binnen een HTML-graphic waar de toetsen de tijdlijn niet bereiken —
+  // dan gaat hij naar de tijdlijn zelf. Alleen als de focus al in de speler
+  // zat: de cursor van de redacteur in het bewerkpaneel blijft waar hij is.
+  const rootRef = useRef<HTMLDivElement>(null)
+  const focusInSpeler = useRef(false)
+  useEffect(() => {
+    const opFocus = (e: FocusEvent) => {
+      focusInSpeler.current = !!rootRef.current?.contains(e.target as Node)
+    }
+    document.addEventListener('focusin', opFocus)
+    return () => document.removeEventListener('focusin', opFocus)
+  }, [])
+  useEffect(() => {
+    const root = rootRef.current
+    if (!focusInSpeler.current || !root) return
+    const actief = document.activeElement
+    const kaart = root.querySelectorAll('.hp-slide')[huidig]
+    if (actief && actief !== document.body && (!root.contains(actief) || kaart?.contains(actief))) return
+    stripRef.current?.focus({ preventScroll: true })
+  }, [huidig])
   const asPositie = asPositieVoor(progress, axisIndex)
   const asThema = cards[huidig] ? kaartThema(cards[huidig], theme) : theme
 
@@ -277,6 +299,7 @@ export function HorizontalPlayer({
 
   return (
     <div
+      ref={rootRef}
       className={`vp hp hp-axis-${asPlek}`}
       style={{
         background: theme.background,
@@ -301,7 +324,7 @@ export function HorizontalPlayer({
       >
         {cards.map((card, i) => (
           <div key={card.id} className={`hp-slide ${i === huidig ? 'is-actief' : ''}`}>
-            <MemoCard card={card} theme={theme} showTime={showTime[i]} />
+            <MemoCard card={card} theme={theme} showTime={showTime[i]} inBeeld={Math.abs(i - progress) < 1} />
           </div>
         ))}
       </div>

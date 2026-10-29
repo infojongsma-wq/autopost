@@ -1,7 +1,7 @@
 import type { Card } from '../model/types'
 import { ALLE_KLEUREN, KOP_KLEUREN, afgeleid } from '../model/palette'
 import { contrastRatio, contrastVerdict } from '../model/contrast'
-import { cardTypeLabel } from '../model/doc'
+import { cardTypeLabel, kaartThema } from '../model/doc'
 import { Field } from './controls'
 import type { Theme } from '../model/types'
 
@@ -25,12 +25,21 @@ export function CardStylePanel({ card, theme, onChange }: Props) {
   }
 
   const extra = afgeleid(theme)
-  const kopKleur = card.headingColor ?? theme.text
-  const tekstKleur = card.bodyColor ?? theme.text
-  // Op een kaart met beeld ligt er een sluier in de achtergrondkleur onder de
-  // tekst, dus die achtergrond is de eerlijke referentie voor het contrast.
-  const kopOordeel = contrastVerdict(contrastRatio(kopKleur, theme.background))
-  const tekstOordeel = contrastVerdict(contrastRatio(tekstKleur, theme.background))
+  // Heeft de kaart een eigen achtergrond, dan is dát de ondergrond van kop en
+  // tekst; anders die van de tijdlijn. Op een kaart met beeld ligt er een
+  // sluier in die kleur onder de tekst.
+  const vlak = kaartThema(card, theme)
+  const eigenVlak = vlak !== theme
+  const kopKleur = card.headingColor ?? vlak.text
+  const tekstKleur = card.bodyColor ?? vlak.text
+  const kopRatio = contrastRatio(kopKleur, vlak.background)
+  const tekstRatio = contrastRatio(tekstKleur, vlak.background)
+  const kopOordeel = contrastVerdict(kopRatio)
+  const tekstOordeel = contrastVerdict(tekstRatio)
+  const opWat = eigenVlak ? 'Op de achtergrond van deze kaart' : 'Op de achtergrond van de tijdlijn'
+  // Grafiek- en HTML-kaarten vallen bij een onleesbare eigen kleur zelf terug
+  // op de tekstkleur; dat hoort het oordeel te zeggen.
+  const terugval = card.backdrop && (card.type === 'chart' || card.type === 'html')
 
   return (
     <div className="settings">
@@ -47,11 +56,12 @@ export function CardStylePanel({ card, theme, onChange }: Props) {
           label="Kleur van de kop"
           waarde={card.headingColor}
           stalen={KOP_KLEUREN}
-          themaKleur={theme.text}
+          themaKleur={vlak.text}
           onKies={(hex) => onChange({ headingColor: hex }, 'kopkleur')}
         />
         <p className={`msg msg-${kopOordeel.level === 'ok' ? 'info' : 'warn'}`}>
-          Op de achtergrond van de tijdlijn: {kopOordeel.text}
+          {opWat}: {kopOordeel.text}
+          {terugval && card.headingColor && kopRatio < 3 && ' De kop krijgt daarom de tekstkleur.'}
         </p>
       </section>
 
@@ -62,11 +72,12 @@ export function CardStylePanel({ card, theme, onChange }: Props) {
           hint="Voor losse woorden gebruik je de kleurknopjes boven het tekstveld; dit zet de hele tekst van deze kaart."
           waarde={card.bodyColor}
           stalen={ALLE_KLEUREN}
-          themaKleur={theme.text}
+          themaKleur={vlak.text}
           onKies={(hex) => onChange({ bodyColor: hex }, 'tekstkleur')}
         />
         <p className={`msg msg-${tekstOordeel.level === 'ok' ? 'info' : 'warn'}`}>
-          Op de achtergrond van de tijdlijn: {tekstOordeel.text}
+          {opWat}: {tekstOordeel.text}
+          {terugval && card.bodyColor && tekstRatio < 4.5 && ' De tekst krijgt daarom de tekstkleur.'}
         </p>
       </section>
 

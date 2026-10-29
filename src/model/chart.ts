@@ -49,16 +49,22 @@ export const MAX_GETAL = 1e15
  * waarde die stilletjes tien keer te groot is.
  */
 export function leesGetal(invoer: string): number | null {
-  let s = invoer.trim().replace(/[\s\u00a0%€$£]/g, '').replace(/[−–]/g, '-')
+  // Alleen woorden die 'ongeveer' betekenen mogen vóór het getal weg: 'Q1,5'
+  // of 'Week 1,10' is een label, geen 1,5.
+  let s = invoer
+    .trim()
+    .replace(/^(ca\.?|circa|ongeveer|ruim|bijna|±|~|≈)\s*/i, '')
+    .replace(/[\s\u00a0%€$£]/g, '')
+    .replace(/[−–]/g, '-')
   s = s.replace(/^\+(?=[\d.,])/, '')
   if (s === '' || s === '-') return null
-  // Woorden ervoor ('ca.') of erachter ('mm') mogen weg; letters midden in
-  // het getal betekenen dat het geen getal is. Geen lookbehind: oudere
-  // iPhones (Safari vóór 16.4) weigeren dan het hele script, en daarmee de
-  // tijdlijn.
-  s = s.replace(/^[a-z][a-z.]*(?=[-\d.,])/i, '').replace(/(\d)[a-z]+\.?$/i, '$1')
   // '.5' en ',5': een decimaal zonder nul ervoor.
   s = s.replace(/^(-?)[.,](?=\d)/, '$10.')
+  // Een eenheid erachter ('mm') mag weg; letters ervoor of midden in het
+  // getal betekenen dat het geen getal is ('Zwolle,120'). Geen lookbehind:
+  // oudere iPhones (Safari vóór 16.4) weigeren dan het hele script, en
+  // daarmee de tijdlijn.
+  s = s.replace(/(\d)[a-z]+\.?$/i, '$1')
   if (!/^-?[\d.,]+$/.test(s)) return null
 
   const punt = s.lastIndexOf('.')
@@ -127,6 +133,11 @@ export function splitsTabel(tekst: string): { rijen: string[][]; afgekapt: boole
   const afgekapt = alle.length > regels.length
 
   const komma = (r: string) => splitsRegel(r, ',').length - 1
+  // 'Zwolle 12,5' is een label met een getal, geen CSV met een komma erin.
+  const labelEnGetal = (r: string) => {
+    const m = r.trim().match(/^(.*\S)\s+(\S+)$/)
+    return !!m && leesGetal(m[2]) !== null
+  }
   const scheiding = regels.some((r) => r.includes('\t'))
     ? '\t'
     : regels.some((r) => r.includes(';'))
@@ -134,15 +145,19 @@ export function splitsTabel(tekst: string): { rijen: string[][]; afgekapt: boole
       : regels.length > 0 &&
           komma(regels[0]) > 0 &&
           regels.every((r) => komma(r) === komma(regels[0])) &&
-          !regels.every((r) => leesGetal(r) !== null)
+          !regels.every((r) => leesGetal(r) !== null) &&
+          !regels.every(labelEnGetal)
         ? ','
         : null
 
   const rijen = regels.map((r) => {
     if (scheiding) return splitsRegel(r, scheiding)
-    // Zonder scheidingsteken: 'Zwolle 12,5' → label en getal.
-    const m = r.trim().match(/^(.*\S)\s+(\S+)$/)
-    return m && leesGetal(m[2]) !== null && leesGetal(r) === null ? [m[1], m[2]] : [r.trim()]
+    // Zonder scheidingsteken: 'Zwolle 12,5' en '2019 612,4' → label en getal.
+    // Behalve een getal met spaties als duizendtallen: '1 234 567'.
+    const regel = r.trim()
+    if (/^-?\d{1,3}( \d{3})+([.,]\d+)?$/.test(regel)) return [regel]
+    const m = regel.match(/^(.*\S)\s+(\S+)$/)
+    return m && leesGetal(m[2]) !== null ? [m[1], m[2]] : [regel]
   })
   return { rijen, afgekapt }
 }
