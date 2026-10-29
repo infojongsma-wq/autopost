@@ -90,7 +90,10 @@ export function HulpInhoud() {
           de editor of op de site aanraken. <em>Beeldvullend</em> geeft hem de
           hele kaart; <em>Met datum en kop</em> zet die van de kaart erboven.
           Haalt de graphic iets van internet, dan meldt de editor dat: zulke
-          onderdelen werken alleen zolang die bron bestaat.
+          onderdelen werken alleen zolang die bron bestaat. De graphic laadt pas
+          als zijn kaart in beeld komt, zodat de lezer een eventuele intro ziet.
+          In de filmstrip klikt de lezer eerst één keer op de graphic om hem te
+          bedienen; zo blijft het muiswiel daarboven gewoon kaarten bladeren.
         </p>
       </section>
 
