@@ -30,14 +30,14 @@ de complete editor in één bestand.
 
 ## Wat er uit komt
 
-`dist/` is ongeveer 3,2 MB:
+`dist/` is ongeveer 3,3 MB:
 
 | Onderdeel | Omvang | Opmerking |
 | --- | --- | --- |
 | `index.html` | ~1 kB | geen verwijzingen naar buiten |
-| `assets/index-*.js` | ~226 kB | de editor |
-| `assets/index-*.css` | ~39 kB | |
-| `assets/_virtual_kijkpagina-*.js` | ~505 kB | sjabloon voor de export, wordt pas opgehaald bij gebruik |
+| `assets/index-*.js` | ~290 kB | de editor |
+| `assets/index-*.css` | ~50 kB | |
+| `assets/_virtual_kijkpagina-*.js` | ~535 kB | sjabloon voor de export, wordt pas opgehaald bij gebruik |
 | `assets/voorbeeld.tijdlijn-*.js` | ~2,3 MB | voorbeelddossier, wordt pas opgehaald bij gebruik — zie onder |
 | `assets/Roobert-*.woff2` | 6 × ~30-70 kB | huisstijlfont |
 
@@ -106,9 +106,10 @@ Zelfde bestandsnaam = nieuwe versie. Zonder zo'n map werkt de downloadknop en
 zet iemand de bestanden met de hand neer.
 
 De editor exporteert een tijdlijn als één zelfstandig HTML-bestand van
-ongeveer 1,5 tot 2 MB, afhankelijk van het aantal foto's. Daar zit alles in:
-de speler, de teksten, de foto's als `data:`-URL en de fonts. **Nul
-verwijzingen naar buiten.**
+ongeveer 1,5 tot 2 MB, afhankelijk van het aantal foto's en HTML-graphics.
+Daar zit alles in: de speler, de teksten, de foto's als `data:`-URL, de
+HTML-graphics en de fonts. **Nul verwijzingen naar buiten** — tenzij een
+HTML-graphic zelf iets van internet laadt; de editor waarschuwt daarvoor.
 
 Zo'n bestand hoort in een publieke map te staan, gescheiden van de editor,
 bijvoorbeeld `https://rtvoost.nl/tijdlijnen/`. Het wordt met een `<iframe>` in
@@ -130,6 +131,13 @@ Twee dingen om te controleren:
   speelt dit niet.
 - **CMS.** Sommige redactiesystemen strippen `<iframe>` uit artikelen of
   hanteren een witte lijst met domeinen.
+- **Geen strenge CSP op de tijdlijnenmap zelf.** Een tijdlijnbestand bevat
+  zijn eigen script inline, en een kaart van het type HTML-graphic speelt een
+  interactieve graphic af in een `<iframe sandbox="allow-scripts" srcdoc=…>`
+  binnen dat bestand. Zo'n iframe erft de CSP van het tijdlijnbestand: een
+  header met `script-src` zonder `'unsafe-inline'` laat de tijdlijn en de
+  graphics dus niet werken. De sandbox zelf houdt de graphic af van de
+  tijdlijn en van de pagina eromheen.
 
 De gepubliceerde bestanden zijn statisch en hebben de editor niet nodig. Een
 storing op de editor-omgeving raakt gepubliceerde dossiers dus niet. Dat is

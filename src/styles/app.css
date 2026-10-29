@@ -160,6 +160,10 @@
 .panel-right {
   border-left: 1px solid var(--ui-line);
 }
+.panel-scroll:focus {
+  /* Alleen een vangnet voor de focus na het wisselen van kaart; geen rand. */
+  outline: none;
+}
 .panel-scroll {
   flex: 1;
   min-height: 0;
@@ -417,6 +421,80 @@
 }
 .cardlist-opdatum:hover {
   border-color: var(--oost-blauw);
+}
+
+.cli-thumb-html {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: var(--oost-blauw);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* ---------- HTML-graphic kiezen ---------- */
+
+.htmlveld {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px dashed var(--ui-line);
+  border-radius: var(--radius-input);
+  background: var(--ui-sunken);
+}
+.htmlveld.is-boven {
+  border-color: var(--oost-blauw);
+  background: var(--oost-lichtblauw);
+}
+.htmlveld-leeg {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ui-ink-soft);
+}
+.htmlveld-bestand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.htmlveld-icoon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: var(--oost-blauw);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+.htmlveld-naam {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 13px;
+}
+.htmlveld-naam strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.htmlveld-naam span {
+  color: var(--ui-ink-faint);
+  font-size: 12px;
+}
+.htmlveld-knoppen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.htmlveld .msg {
+  margin: 0;
 }
 
 .cli-thumb-grafiek {

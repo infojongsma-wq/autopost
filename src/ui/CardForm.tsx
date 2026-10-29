@@ -23,6 +23,7 @@ import { mediaStyle } from '../player/media'
 import { RichText } from './RichText'
 import { Stalen } from './Stalen'
 import { ChartForm } from './ChartForm'
+import { HtmlVeld } from './HtmlVeld'
 
 interface Props {
   card: Card
@@ -32,7 +33,7 @@ interface Props {
   onChange: (patch: Partial<Card>, label?: string) => void
 }
 
-const TYPES: CardType[] = ['title', 'image-text', 'image', 'text', 'quote', 'graphic', 'chart', 'compare']
+const TYPES: CardType[] = ['title', 'image-text', 'image', 'text', 'quote', 'graphic', 'chart', 'html', 'compare']
 
 /** Suggesties voor het label op de titelkaart; vrij te overschrijven. */
 const BADGES = [
@@ -91,7 +92,11 @@ export function CardForm({ card, eigenVolgorde = false, onChange }: Props) {
       <Field label="Soort kaart">
         <Select
           value={card.type}
-          onChange={(v) => onChange({ type: v })}
+          // Een nieuwe HTML-graphic heeft meestal een eigen titel; dan past
+          // beeldvullend beter dan nog een kop erboven.
+          onChange={(v) =>
+            onChange(v === 'html' && !card.html ? { type: v, graphicFit: 'vullend' } : { type: v })
+          }
           options={TYPES.map((t) => ({ value: t, label: cardTypeLabel(t) }))}
         />
       </Field>
@@ -261,6 +266,48 @@ export function CardForm({ card, eigenVolgorde = false, onChange }: Props) {
 
       {card.type === 'chart' && (
         <ChartForm chart={card.chart} onChange={(chart, label) => onChange({ chart }, label)} />
+      )}
+
+      {card.type === 'html' && (
+        <>
+          <Field
+            group
+            label="HTML-bestand"
+            hint="Eén zelfstandig bestand met alles erin, zoals een interactieve graphic van de vormgeving. Hij draait afgeschermd: hij kan niets in de editor of op de site aanraken."
+          >
+            <HtmlVeld html={card.html} onChange={(html) => onChange({ html })} />
+          </Field>
+          <Field
+            group
+            label="Op de kaart"
+            hint="Beeldvullend krijgt de graphic de hele kaart; dat past bij een graphic met een eigen titel. Met datum en kop staan die van deze kaart erboven. De kop hierboven gebruikt de lijst links ook als naam."
+          >
+            <Segmented
+              label="Plaatsing van de graphic"
+              value={card.graphicFit}
+              onChange={(v) => onChange({ graphicFit: v })}
+              options={[
+                { value: 'vullend', label: 'Beeldvullend' },
+                { value: 'kader', label: 'Met datum en kop' },
+              ]}
+            />
+          </Field>
+        </>
+      )}
+
+      {(card.type === 'chart' || card.type === 'html') && (
+        <Field
+          group
+          label="Achtergrond van de kaart"
+          hint="Tekst, as en de kleuren van de grafiek passen zich er vanzelf op aan."
+        >
+          <Stalen
+            kleuren={ACHTERGRONDEN}
+            waarde={card.backdrop}
+            volgLabel="Volg de tijdlijn"
+            onKies={(hex) => onChange({ backdrop: hex })}
+          />
+        </Field>
       )}
 
       {card.type === 'quote' && (

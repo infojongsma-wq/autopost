@@ -120,14 +120,43 @@ export function VerticalPlayer({
     [hoogte, aantal],
   )
 
-  // Kiest de redacteur links een moment, dan hoort de voorvertoning die kaart
-  // te tonen — anders zit je blind te typen aan iets dat niet in beeld staat.
-  // Ook als de kaart zelf verschuift, door een andere datum of door slepen:
-  // de voorvertoning blijft bij de kaart, niet bij de plek.
+  // Twee kanten op. Kiest de redacteur links een moment, dan gaat de speler
+  // erheen — ook als die kaart van plek verandert door een andere datum of
+  // door slepen. En komt het scrollen hier tot rust, dan meldt de speler welke
+  // kaart er staat, zodat de editor die selecteert. Wat de speler zelf meldde,
+  // komt als selectie terug; daar hoeft hij niet opnieuw heen, want de lezer
+  // kan alweer verder zijn.
+  const kaartenRef = useRef(cards)
+  kaartenRef.current = cards
+  const meldRef = useRef(onActiveCard)
+  meldRef.current = onActiveCard
+  const gemeld = useRef<string | null>(null)
+  /** Scrollt de lezer nog, of ligt er een vinger op het scherm? */
+  const bezig = useRef(false)
+  const rustTimer = useRef(0)
+  const vorige = useRef<{ id: string | null; index: number; maat: number }>({ id: null, index: -1, maat: 0 })
+
   useEffect(() => {
     if (!focusCardId || hoogte === 0) return
     const index = cards.findIndex((c) => c.id === focusCardId)
     if (index < 0) return
+    const v = vorige.current
+    vorige.current = { id: focusCardId, index, maat: hoogte }
+    const zelfde = v.id === focusCardId
+    if (zelfde && v.index === index && v.maat === hoogte) return
+    if (!zelfde) {
+      const vanSpeler = focusCardId === gemeld.current
+      gemeld.current = null
+      if (vanSpeler) return
+      // Een klik in de lijst gaat voor een melding die nog onderweg is.
+      window.clearTimeout(rustTimer.current)
+      bezig.current = false
+    } else if (bezig.current) {
+      // De kaart verschoof, of het kader veranderde van maat, terwijl de lezer
+      // scrolt: niet aan hem trekken. Het vastklikken op een hele kaart en de
+      // melding daarna brengen speler en selectie weer gelijk.
+      return
+    }
     const el = scrollerRef.current
     if (!el || Math.abs(el.scrollTop - index * hoogte) < 2) return
     // Zonder vloeiend schuiven: bij het doorklikken door een lijst wil je er
@@ -135,34 +164,64 @@ export function VerticalPlayer({
     el.scrollTo({ top: index * hoogte, behavior: 'auto' })
   }, [focusCardId, hoogte, cards])
 
-  // En andersom: komt het scrollen tot rust, dan meldt de speler welke kaart
-  // er staat, zodat de editor die kan selecteren. Pas bij rust, anders wisselt
-  // het bewerkpaneel bij elke kaart die voorbijschuift.
-  const kaartenRef = useRef(cards)
-  kaartenRef.current = cards
-  const meldRef = useRef(onActiveCard)
-  meldRef.current = onActiveCard
+  // Pas bij rust melden, anders wisselt het bewerkpaneel bij elke kaart die
+  // voorbijschuift. Zolang er een vinger ligt, is het niet rustig — ook niet
+  // als die even stilhoudt.
   useEffect(() => {
     const el = scrollerRef.current
     if (!el || hoogte === 0) return
-    let timer = 0
+    let vingers = 0
+    const meld = () => {
+      bezig.current = false
+      const index = Math.round(el.scrollTop / hoogte)
+      // Altijd op een hele kaart eindigen. Verandert het kader van maat terwijl
+      // er gescrold wordt, dan klikt de browser niet altijd opnieuw vast.
+      if (Math.abs(el.scrollTop - index * hoogte) > 2) el.scrollTo({ top: index * hoogte, behavior: 'auto' })
+      const kaart = kaartenRef.current[index]
+      if (!kaart || !meldRef.current) return
+      gemeld.current = kaart.id
+      meldRef.current(kaart.id)
+    }
+    const wacht = () => {
+      window.clearTimeout(rustTimer.current)
+      if (vingers === 0) rustTimer.current = window.setTimeout(meld, RUST_MS)
+    }
     const opScroll = () => {
-      window.clearTimeout(timer)
-      timer = window.setTimeout(() => {
-        const kaart = kaartenRef.current[Math.round(el.scrollTop / hoogte)]
-        if (kaart) meldRef.current?.(kaart.id)
-      }, RUST_MS)
+      bezig.current = true
+      wacht()
+    }
+    const neer = () => {
+      vingers++
+      window.clearTimeout(rustTimer.current)
+    }
+    const op = () => {
+      vingers = Math.max(0, vingers - 1)
+      if (bezig.current) wacht()
     }
     el.addEventListener('scroll', opScroll, { passive: true })
+    el.addEventListener('touchstart', neer, { passive: true })
+    el.addEventListener('touchend', op, { passive: true })
+    el.addEventListener('touchcancel', op, { passive: true })
     return () => {
       el.removeEventListener('scroll', opScroll)
-      window.clearTimeout(timer)
+      el.removeEventListener('touchstart', neer)
+      el.removeEventListener('touchend', op)
+      el.removeEventListener('touchcancel', op)
+      window.clearTimeout(rustTimer.current)
     }
   }, [hoogte])
 
   const opToets = useCallback(
     (e: React.KeyboardEvent) => {
       const huidig = Math.round(progress)
+      // Bladeren vanuit iets binnen een kaart (een grafiek): de focus gaat mee
+      // naar de tijdlijn, anders blijft hij achter op een kaart die uit beeld
+      // schuift en doen de pijltjes daarna niets meer.
+      const bladeren = ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', ' ', 'Home', 'End']
+      if (e.target !== e.currentTarget && bladeren.includes(e.key)) {
+        const speler = e.currentTarget as HTMLElement
+        speler.focus({ preventScroll: true })
+      }
       switch (e.key) {
         case 'ArrowDown':
         case 'PageDown':

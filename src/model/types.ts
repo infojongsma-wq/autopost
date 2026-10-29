@@ -42,6 +42,9 @@ export type CardType =
   /** Een grafiek uit ingevoerde cijfers. De speler tekent hem zelf, in de
    *  kleuren van de tijdlijn, en de lezer kan de waarden aanwijzen. */
   | 'chart'
+  /** Een kant-en-klare interactieve graphic als HTML-bestand, afgespeeld in
+   *  een afgeschermd kader. */
+  | 'html'
 
 /** Waar de tekst staat ten opzichte van het beeld. Alleen voor 'image-text'. */
 export type TextPlacement = 'over' | 'below' | 'beside'
@@ -77,6 +80,18 @@ export type GraphicFit =
   | 'kader'
   /** Over de volle kaart, tot aan de randen. */
   | 'vullend'
+
+/**
+ * Een interactieve graphic als één zelfstandig HTML-bestand, met alles erin:
+ * lettertypes, beelden, scripts. Hij zit in het document zelf, net als de
+ * foto's, en draait in een afgeschermd kader zonder toegang tot de editor of
+ * de pagina eromheen.
+ */
+export interface HtmlGraphic {
+  /** De oorspronkelijke bestandsnaam, om hem in de editor te herkennen. */
+  naam: string
+  inhoud: string
+}
 
 /** De vorm van een grafiek. */
 export type ChartKind =
@@ -255,6 +270,13 @@ export interface Card {
 
   /** Alleen bij type 'chart'. */
   chart: ChartData
+
+  /** Alleen bij type 'html'. */
+  html: HtmlGraphic | null
+
+  /** De achtergrond van een grafiek of HTML-graphic; null = volg de
+   *  tijdlijn. Tekst en as passen zich erop aan. */
+  backdrop: string | null
 }
 
 export type TimelineForm =

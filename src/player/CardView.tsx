@@ -6,6 +6,7 @@ import { afgeleid, rgba, tekstVoor } from '../model/palette'
 import { contrastRatio } from '../model/contrast'
 import { mediaStyle, creditLine } from './media'
 import { Grafiek } from './Grafiek'
+import { kaartThema } from '../model/doc'
 
 interface Props {
   card: Card
@@ -39,6 +40,8 @@ export function CardView({ card, theme, showTime }: Props) {
       return <CompareCard card={card} theme={theme} datum={datum} />
     case 'chart':
       return <ChartCard card={card} theme={theme} datum={datum} />
+    case 'html':
+      return <HtmlCard card={card} theme={theme} datum={datum} />
     case 'image-text':
     default:
       return <ImageTextCard card={card} theme={theme} datum={datum} />
@@ -382,11 +385,17 @@ function GraphicCard({ card, theme, datum }: { card: Card; theme: Theme; datum: 
  * voorschrijft.
  */
 function ChartCard({ card, theme, datum }: { card: Card; theme: Theme; datum: string }) {
+  // Met een eigen achtergrond rekent alles mee: tekst, as, en de kleuren van
+  // de reeksen worden gekozen tegen dít vlak, niet tegen dat van de tijdlijn.
+  const t = kaartThema(card, theme)
   const bron = card.chart.bron.trim()
   return (
-    <article className="pc pc-chartkaart">
+    <article
+      className="pc pc-chartkaart"
+      style={card.backdrop ? { background: t.background, color: t.text } : undefined}
+    >
       <div className="pc-inner">
-        <Meta datum={datum} theme={theme} />
+        <Meta datum={datum} theme={t} />
         <Kop card={card} niveau={3} />
         {card.body && (
           <p
@@ -395,12 +404,52 @@ function ChartCard({ card, theme, datum }: { card: Card; theme: Theme; datum: st
             dangerouslySetInnerHTML={{ __html: sanitizeRich(card.body) }}
           />
         )}
-        <Grafiek chart={card.chart} theme={theme} />
+        <Grafiek chart={card.chart} theme={t} />
         {bron && (
           <p className="pc-credit pc-chartbron">
             {/^bron\b/i.test(bron) ? bron : `Bron: ${bron}`}
           </p>
         )}
+      </div>
+    </article>
+  )
+}
+
+/**
+ * Een kant-en-klare interactieve graphic, als HTML-bestand.
+ *
+ * Hij draait in een afgeschermd kader: scripts mogen, maar vanuit een eigen,
+ * naamloze herkomst. Daardoor kan de graphic niet bij de editor, de opgeslagen
+ * mappen of de pagina van het artikel, en de pagina niet laten wegspringen.
+ * Een link in de graphic opent in een nieuw tabblad.
+ *
+ * Beeldvullend krijgt de graphic de hele kaart; zo'n bestand heeft meestal al
+ * een eigen titel en bron. Met kop staan datum en kop van de kaart erboven.
+ */
+function HtmlCard({ card, theme, datum }: { card: Card; theme: Theme; datum: string }) {
+  const t = kaartThema(card, theme)
+  const stijl = card.backdrop ? { background: t.background, color: t.text } : undefined
+  const vullend = card.graphicFit === 'vullend'
+  const kader = card.html ? (
+    <iframe
+      className="pc-htmlframe"
+      title={card.title || card.html.naam || 'Interactieve graphic'}
+      srcDoc={card.html.inhoud}
+      sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
+      referrerPolicy="no-referrer"
+    />
+  ) : (
+    <Empty theme={t} tekst="Nog geen HTML-bestand gekozen" />
+  )
+
+  // Ook beeldvullend binnen .pc-inner: die houdt ruimte vrij voor de as, zodat
+  // de datums niet over de graphic heen lopen.
+  return (
+    <article className={`pc pc-html ${vullend ? 'is-vullend' : ''}`} style={stijl}>
+      <div className="pc-inner">
+        {!vullend && <Meta datum={datum} theme={t} />}
+        {!vullend && card.title && <Kop card={card} niveau={3} />}
+        <div className="pc-htmlvak">{kader}</div>
       </div>
     </article>
   )
@@ -774,11 +823,11 @@ function Credit({ card }: { card: Card }) {
   return <p className="pc-credit">{regel}</p>
 }
 
-function Empty({ theme }: { theme: Theme }) {
+function Empty({ theme, tekst = 'Nog geen beeld gekozen' }: { theme: Theme; tekst?: string }) {
   const extra = afgeleid(theme)
   return (
     <p className="pc-empty" style={{ borderColor: extra.axisLine, color: extra.textMuted }}>
-      Nog geen beeld gekozen
+      {tekst}
     </p>
   )
 }

@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { ChartData, Theme } from '../model/types'
 import {
   bereik,
@@ -55,6 +55,41 @@ function staafPad(x: number, y: number, b: number, h: number, richting: 'op' | '
   }
 }
 
+/**
+ * De labels onder de as, uitgedund tot ze niet over elkaar lopen: elk
+ * `stap`-de label. Een uitgelicht label staat er altijd, ook buiten dat ritme;
+ * de gewone labels die er dan overheen zouden vallen, wijken.
+ */
+function categorieLabels(
+  labels: string[],
+  stap: number,
+  uitgelicht: number | null,
+  plek: (i: number) => number,
+  maxBreedte: number,
+  fs: number,
+  b: number,
+): { i: number; tekst: string; x: number }[] {
+  const doos = (i: number) => {
+    const tekst = inkorten(labels[i], maxBreedte, fs)
+    const half = breedte(tekst, fs) / 2
+    const x = klem(plek(i), half, Math.max(half, b - half))
+    return { i, tekst, x, links: x - half, rechts: x + half }
+  }
+  const u = uitgelicht !== null && uitgelicht < labels.length ? doos(uitgelicht) : null
+  const uit: { i: number; tekst: string; x: number }[] = []
+  for (let i = 0; i < labels.length; i++) {
+    if (i === uitgelicht) {
+      if (u) uit.push(u)
+      continue
+    }
+    if (i % stap !== 0) continue
+    const d = doos(i)
+    if (u && d.rechts + fs * 0.5 > u.links && d.links - fs * 0.5 < u.rechts) continue
+    uit.push(d)
+  }
+  return uit
+}
+
 interface Tekening {
   inhoud: ReactNode
   /** Welk label hoort bij deze plek in het vak? */
@@ -86,7 +121,6 @@ export function Grafiek({ chart, theme }: Props) {
   const [maat, setMaat] = useState<{ b: number; h: number } | null>(null)
   const [actief, setActief] = useState<number | null>(null)
   const [voorgelezen, setVoorgelezen] = useState('')
-  const tabelId = useId()
 
   useLayoutEffect(() => {
     const el = vakRef.current
@@ -206,7 +240,6 @@ export function Grafiek({ chart, theme }: Props) {
         tabIndex={leeg ? undefined : 0}
         role={leeg ? undefined : 'group'}
         aria-label={leeg ? undefined : 'Grafiek. Gebruik de pijltjes links en rechts om de waarden te horen.'}
-        aria-describedby={leeg ? undefined : tabelId}
         onKeyDown={opToets}
         onBlur={() => setActief(null)}
         onPointerMove={(e) => {
@@ -265,7 +298,7 @@ export function Grafiek({ chart, theme }: Props) {
       </div>
 
       {!leeg && (
-        <table className="sr-only" id={tabelId}>
+        <table className="sr-only">
           <thead>
             <tr>
               <th scope="col">Label</th>
@@ -348,25 +381,29 @@ function tekenKolommen(chart: ChartData, b: number, h: number, o: Opties): Teken
   const schaal = mooieSchaal(r.min, r.max, doel)
   const asTeksten = schaal.stappen.map((v) => o.opAs(v, stapVan(schaal.stappen)))
   const links = Math.max(...asTeksten.map((t) => breedte(t, fs))) + 10
-  const boven = kopRuimte + (chart.toonWaarden ? fs * 1.7 : fs * 0.8)
-  const onder = fs * 2.1
-  const vlak = { x: links, y: boven, b: Math.max(10, b - links - 4), h: Math.max(10, h - boven - onder) }
-
-  const y = (v: number) => vlak.y + vlak.h - ((v - schaal.min) / (schaal.max - schaal.min)) * vlak.h
-  const nul = y(klem(0, schaal.min, schaal.max))
-  const band = vlak.b / n
+  const plotB = Math.max(10, b - links - 4)
+  const band = plotB / n
   const groep = Math.min(band * (n <= 3 ? 0.56 : 0.74), m * 72)
   const tussen = m > 1 ? Math.max(1, band * 0.025) : 0
   const staaf = Math.max(1, (groep - tussen * (m - 1)) / m)
 
-  // Labels uitdunnen tot ze niet meer over elkaar lopen.
-  const langste = Math.max(...chart.labels.map((l) => breedte(l, fs)))
-  const stap = Math.max(1, Math.ceil((langste + fs) / band))
-
   const waardeTeksten = chart.reeksen.flatMap((rk) => rk.waarden.map((w) => (w === null ? '' : o.kort(w))))
-  const breedsteWaarde = Math.max(...waardeTeksten.map((t) => breedte(t, fsW)))
+  const breedsteWaarde = Math.max(0, ...waardeTeksten.map((t) => breedte(t, fsW)))
   const waardenPassen =
     chart.toonWaarden && n <= 40 && breedsteWaarde <= (m === 1 ? band * 0.98 : staaf + tussen * 2)
+  // Het getal onder een negatieve staaf mag niet in de labels eronder lopen.
+  const negRuimte = waardenPassen && r.min < 0 ? fsW * 1.4 : 0
+
+  const boven = kopRuimte + (waardenPassen ? fs * 1.7 : fs * 0.8)
+  const onder = fs * 2.1 + negRuimte
+  const vlak = { x: links, y: boven, b: plotB, h: Math.max(10, h - boven - onder) }
+
+  const y = (v: number) => vlak.y + vlak.h - ((v - schaal.min) / (schaal.max - schaal.min)) * vlak.h
+  const nul = y(klem(0, schaal.min, schaal.max))
+
+  // Labels uitdunnen tot ze niet meer over elkaar lopen.
+  const langste = Math.max(0, ...chart.labels.map((l) => breedte(l, fs)))
+  const stap = Math.max(1, Math.ceil((langste + fs) / band))
 
   const inhoud = (
     <>
@@ -431,20 +468,20 @@ function tekenKolommen(chart: ChartData, b: number, h: number, o: Opties): Teken
             )
           })
         })}
-      {chart.labels.map((label, i) =>
-        i % stap === 0 ? (
+      {categorieLabels(chart.labels, stap, o.uitlichten, (i) => vlak.x + (i + 0.5) * band, band * stap - fs * 0.5, fs, b).map(
+        (l) => (
           <text
-            key={`l${i}`}
-            x={vlak.x + (i + 0.5) * band}
-            y={vlak.y + vlak.h + fs * 1.45}
+            key={`l${l.i}`}
+            x={l.x}
+            y={vlak.y + vlak.h + negRuimte + fs * 1.45}
             textAnchor="middle"
             fontSize={fs}
-            fill={i === o.uitlichten ? o.theme.text : as.label}
-            fontWeight={i === o.uitlichten ? 600 : undefined}
+            fill={l.i === o.uitlichten ? o.theme.text : as.label}
+            fontWeight={l.i === o.uitlichten ? 600 : undefined}
           >
-            {inkorten(label, band * stap - fs * 0.5, fs)}
+            {l.tekst}
           </text>
-        ) : null,
+        ),
       )}
     </>
   )
@@ -473,26 +510,49 @@ function tekenStaven(chart: ChartData, b: number, h: number, o: Opties): Tekenin
 
   const r = bereik(chart)
   const schaal = mooieSchaal(r.min, r.max, klem(Math.round(b / 110), 2, 6))
-  const labelRuimte = Math.min(Math.max(...chart.labels.map((l) => breedte(l, fs))), b * 0.36)
-  const waardeTeksten = chart.reeksen.flatMap((rk) => rk.waarden.map((w) => (w === null ? '' : o.kort(w))))
-  const waardeRuimte = chart.toonWaarden ? Math.max(...waardeTeksten.map((t) => breedte(t, fsW))) + 10 : 6
+  const asStap = stapVan(schaal.stappen)
+  const labelRuimte = Math.min(Math.max(0, ...chart.labels.map((l) => breedte(l, fs))), b * 0.36)
   const kopRuimte = o.eenheidKop ? fs * 1.6 : 0
-  const asLabels = !chart.toonWaarden
+
+  // Passen de getallen naast de staven? Dat hangt af van de dikte, en die van
+  // de hoogte die overblijft. Passen ze niet, dan komt er een as met getallen
+  // onder — anders staat er nergens een waarde.
+  const dikteBij = (hoogte: number) => {
+    const band = hoogte / n
+    const groep = Math.min(band * 0.7, m * 40)
+    const tussen = m > 1 ? Math.max(1, band * 0.04) : 0
+    return { band, groep, tussen, dikte: Math.max(1, (groep - tussen * (m - 1)) / m) }
+  }
+  const waardenPassen =
+    chart.toonWaarden && dikteBij(Math.max(10, h - kopRuimte - 8)).dikte >= fsW * 0.7
+  const asLabels = !waardenPassen
+
+  const waardeTeksten = chart.reeksen.flatMap((rk) => rk.waarden.map((w) => (w === null ? '' : o.kort(w))))
+  const negTeksten = chart.reeksen.flatMap((rk) => rk.waarden.filter((w): w is number => w !== null && w < 0).map(o.kort))
+  // Rechts ruimte voor het getal achter de langste staaf, of voor de helft
+  // van het laatste getal op de as; links voor getallen bij negatieve staven.
+  const rechts = waardenPassen
+    ? Math.max(0, ...waardeTeksten.map((t) => breedte(t, fsW))) + 10
+    : breedte(o.opAs(schaal.max, asStap), fs) / 2 + 4
+  const negRuimte = waardenPassen && negTeksten.length > 0 ? Math.max(...negTeksten.map((t) => breedte(t, fsW))) + 8 : 0
   const vlak = {
-    x: labelRuimte + 12,
+    x: labelRuimte + 12 + negRuimte,
     y: kopRuimte + 4,
-    b: Math.max(10, b - labelRuimte - 12 - waardeRuimte),
+    b: Math.max(10, b - labelRuimte - 12 - negRuimte - rechts),
     h: Math.max(10, h - kopRuimte - 4 - (asLabels ? fs * 2 : 4)),
   }
 
   const x = (v: number) => vlak.x + ((v - schaal.min) / (schaal.max - schaal.min)) * vlak.b
   const nul = x(klem(0, schaal.min, schaal.max))
-  const band = vlak.h / n
-  const groep = Math.min(band * 0.7, m * 40)
-  const tussen = m > 1 ? Math.max(1, band * 0.04) : 0
-  const dikte = Math.max(1, (groep - tussen * (m - 1)) / m)
+  const { band, groep, tussen, dikte } = dikteBij(vlak.h)
   const stap = Math.max(1, Math.ceil((fs * 1.25) / band))
-  const waardenPassen = chart.toonWaarden && dikte >= fsW * 0.7
+  // Rijlabels uitgedund zoals onder de kolommen; een uitgelichte rij staat er
+  // altijd, en de rijen die er te dichtbij zouden staan, wijken.
+  const toonRij = (i: number) => {
+    if (i === o.uitlichten) return true
+    if (i % stap !== 0) return false
+    return o.uitlichten === null || Math.abs(i - o.uitlichten) * band >= fs * 1.25
+  }
 
   const inhoud = (
     <>
@@ -505,8 +565,14 @@ function tekenStaven(chart: ChartData, b: number, h: number, o: Opties): Tekenin
         <g key={k}>
           {v !== 0 && <line x1={x(v)} x2={x(v)} y1={vlak.y} y2={vlak.y + vlak.h} stroke={as.raster} strokeWidth={1} />}
           {asLabels && (
-            <text x={x(v)} y={vlak.y + vlak.h + fs * 1.45} textAnchor="middle" fontSize={fs} fill={as.label}>
-              {o.opAs(v, stapVan(schaal.stappen))}
+            <text
+              x={klem(x(v), breedte(o.opAs(v, asStap), fs) / 2, b - breedte(o.opAs(v, asStap), fs) / 2)}
+              y={vlak.y + vlak.h + fs * 1.45}
+              textAnchor="middle"
+              fontSize={fs}
+              fill={as.label}
+            >
+              {o.opAs(v, asStap)}
             </text>
           )}
         </g>
@@ -560,10 +626,10 @@ function tekenStaven(chart: ChartData, b: number, h: number, o: Opties): Tekenin
           })
         })}
       {chart.labels.map((label, i) =>
-        i % stap === 0 ? (
+        toonRij(i) ? (
           <text
             key={`l${i}`}
-            x={vlak.x - 10}
+            x={labelRuimte + 2}
             y={vlak.y + (i + 0.5) * band}
             dy="0.34em"
             textAnchor="end"
@@ -626,7 +692,7 @@ function tekenLijn(chart: ChartData, b: number, h: number, o: Opties): Tekening 
   const dik = klem(b / 260, 2.5, 4)
   const stippen = n <= 24
 
-  const langste = Math.max(...chart.labels.map((l) => breedte(l, fs)))
+  const langste = Math.max(0, ...chart.labels.map((l) => breedte(l, fs)))
   const stap = n > 1 ? Math.max(1, Math.ceil((langste + fs) / tussenruimte)) : 1
 
   // Eindlabels die op elkaar zouden vallen, schuiven uit elkaar.
@@ -634,8 +700,15 @@ function tekenLijn(chart: ChartData, b: number, h: number, o: Opties): Tekening 
     .map((l, j) => (l ? { j, y: y(l.w), tekst: o.kort(l.w), x: x(l.i) } : null))
     .filter((l): l is { j: number; y: number; tekst: string; x: number } => l !== null)
     .sort((a, c) => a.y - c.y)
+  // Eerst omlaag uit elkaar, dan de onderste terug binnen het vlak en de rest
+  // daarboven — anders lopen ze over de labels onder de as.
+  const regel = fsW * 1.15
   for (let k = 1; k < eindlabels.length; k++) {
-    eindlabels[k].y = Math.max(eindlabels[k].y, eindlabels[k - 1].y + fsW * 1.15)
+    eindlabels[k].y = Math.max(eindlabels[k].y, eindlabels[k - 1].y + regel)
+  }
+  for (let k = eindlabels.length - 1; k >= 0; k--) {
+    const grens = k === eindlabels.length - 1 ? vlak.y + vlak.h : eindlabels[k + 1].y - regel
+    eindlabels[k].y = Math.min(eindlabels[k].y, grens)
   }
 
   const inhoud = (
@@ -767,24 +840,21 @@ function tekenLijn(chart: ChartData, b: number, h: number, o: Opties): Tekening 
             </text>
           )
         })}
-      {chart.labels.map((label, i) => {
-        if (i % stap !== 0 && i !== o.uitlichten) return null
-        const tekst = inkorten(label, Math.max(tussenruimte * stap, fs * 4) - fs * 0.5, fs)
-        const half = breedte(tekst, fs) / 2
-        return (
+      {categorieLabels(chart.labels, stap, o.uitlichten, x, Math.max(tussenruimte * stap, fs * 4) - fs * 0.5, fs, b).map(
+        (l) => (
           <text
-            key={`l${i}`}
-            x={klem(x(i), half, b - half)}
+            key={`l${l.i}`}
+            x={l.x}
             y={vlak.y + vlak.h + fs * 1.45}
             textAnchor="middle"
             fontSize={fs}
-            fill={i === o.uitlichten ? o.theme.text : as.label}
-            fontWeight={i === o.uitlichten ? 600 : undefined}
+            fill={l.i === o.uitlichten ? o.theme.text : as.label}
+            fontWeight={l.i === o.uitlichten ? 600 : undefined}
           >
-            {tekst}
+            {l.tekst}
           </text>
-        )
-      })}
+        ),
+      )}
     </>
   )
 

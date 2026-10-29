@@ -1151,10 +1151,12 @@
   flex: 1;
   min-height: 0;
   border-radius: 6px;
-  outline: none;
 }
-.pc-chartvak:focus-visible {
-  box-shadow: 0 0 0 2px currentColor;
+/* Geen rand na een muisklik, wel bij het toetsenbord. Via :not() zodat een
+   browser die :focus-visible niet kent (Safari vóór 15.4) deze regel
+   overslaat en zijn eigen focusrand houdt. */
+.pc-chartvak:focus:not(:focus-visible) {
+  outline: none;
 }
 .pc-chartsvg {
   position: absolute;
@@ -1208,6 +1210,45 @@
   margin-top: 10px;
   max-width: none;
   text-align: right;
+}
+
+/* ---------- HTML-graphic ---------- */
+
+.pc-html .pc-inner {
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+/* Beeldvullend: geen gewone marge, wél de ruimte voor de as. :where() houdt
+   deze regel zo licht dat de as-regels hem overschrijven. */
+:where(.pc-html.is-vullend) .pc-inner {
+  padding: 0;
+}
+.pc-htmlvak {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pc-htmlvak > .pc-empty {
+  flex: 1;
+  display: grid;
+  place-items: center;
+}
+.pc-htmlframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+.pc-html:not(.is-vullend) .pc-htmlframe {
+  border-radius: var(--radius-card);
 }
 
 /* De staven groeien uit de nullijn en de lijn tekent zich zodra de kaart in

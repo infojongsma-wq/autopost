@@ -42,6 +42,9 @@ interface Start {
   laatsteY: number
   /** Direct slepen, zonder drempel: via het greepje. */
   greep: boolean
+  /** Verder dan dit kan de lijst niet scrollen; gemeten vóór het slepen,
+   *  want de verschoven kaart maakt de lijst zelf langer. */
+  maxScroll: number
 }
 
 /**
@@ -116,7 +119,13 @@ export function CardList({ doc, selectedId, onSelect, onAdd, onDelete, onMove, o
     const lijst = lijstRef.current
     if (!s || !s.actief || !lijst) return
     s.laatsteY = clientY
-    const dy = clientY - s.y0 + (lijst.scrollTop - s.scroll0)
+    // Niet voorbij de eerste of de laatste plek: daar is niets, en een kaart
+    // die verder zakt, rekt de lijst op tot hij eindeloos meescrolt.
+    const laatste = s.boven.length - 1
+    const dy = Math.min(
+      s.boven[laatste] - s.boven[s.van],
+      Math.max(s.boven[0] - s.boven[s.van], clientY - s.y0 + (lijst.scrollTop - s.scroll0)),
+    )
     setSleep({ id: s.id, van: s.van, naar: doelVoor(s, dy), dy })
   }
 
@@ -136,7 +145,7 @@ export function CardList({ doc, selectedId, onSelect, onAdd, onDelete, onMove, o
           boven < RANDZONE ? -Math.ceil((RANDZONE - boven) / 4) : onder < RANDZONE ? Math.ceil((RANDZONE - onder) / 4) : 0
         if (snelheid !== 0) {
           const voor = lijst.scrollTop
-          lijst.scrollTop += snelheid
+          lijst.scrollTop = Math.min(s.maxScroll, Math.max(0, voor + snelheid))
           if (lijst.scrollTop !== voor) werkBij(s.laatsteY)
         }
       }
@@ -149,23 +158,19 @@ export function CardList({ doc, selectedId, onSelect, onAdd, onDelete, onMove, o
 
   const stop = (doorvoeren: boolean) => {
     const s = start.current
+    const huidig = sleep
     start.current = null
-    if (!s) return
-    if (s.actief) {
-      // De muis laat los boven de kaart die hij vasthield, en dan volgt er
-      // nog een klik. Die hoort bij het slepen, niet bij het selecteren.
-      if (!s.greep) {
-        negeerKlik.current = true
-        setTimeout(() => {
-          negeerKlik.current = false
-        }, 0)
-      }
-      const huidig = sleep
-      setSleep(null)
-      if (doorvoeren && huidig && huidig.naar !== huidig.van) {
-        onMove(s.id, huidig.naar)
-        setMelding(`Verplaatst naar plek ${huidig.naar + 1} van ${momenten.length}.`)
-      }
+    // Altijd opruimen, ook als er niets meer vastgehouden wordt: een lijst die
+    // in sleepstand blijft hangen, is erger dan een overbodige opruimronde.
+    if (huidig) setSleep(null)
+    if (!s?.actief) return
+    // Na loslaten volgt nog een klik op de kaart die vastgehouden werd — ook
+    // na Esc, als de knop pas later loskomt. Die klik hoort bij het slepen,
+    // niet bij het selecteren; hij wordt in onClick opgevangen.
+    if (!s.greep) negeerKlik.current = true
+    if (doorvoeren && huidig && huidig.naar !== huidig.van) {
+      onMove(s.id, huidig.naar)
+      setMelding(`Verplaatst naar plek ${huidig.naar + 1} van ${momenten.length}.`)
     }
   }
 
@@ -202,7 +207,11 @@ export function CardList({ doc, selectedId, onSelect, onAdd, onDelete, onMove, o
       hoogte: maten.hoogte,
       laatsteY: e.clientY,
       greep,
+      maxScroll: Math.max(0, lijst.scrollHeight - lijst.clientHeight),
     }
+    // Meteen vastpakken: dan komt het loslaten altijd hier aan, ook als de
+    // muis intussen van de kaart af is gegleden.
+    e.currentTarget.setPointerCapture(e.pointerId)
     if (greep) {
       e.preventDefault()
       activeer(e)
@@ -213,7 +222,7 @@ export function CardList({ doc, selectedId, onSelect, onAdd, onDelete, onMove, o
     const s = start.current
     if (!s) return
     s.actief = true
-    e.currentTarget.setPointerCapture(e.pointerId)
+    if (!e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.setPointerCapture(e.pointerId)
     setSleep({ id: s.id, van: s.van, naar: s.van, dy: 0 })
   }
 
@@ -221,6 +230,11 @@ export function CardList({ doc, selectedId, onSelect, onAdd, onDelete, onMove, o
     const s = start.current
     if (!s || e.pointerId !== s.pointerId) return
     if (!s.actief) {
+      // Geen knop meer ingedrukt: dit is gewoon bewegen, geen slepen.
+      if ((e.buttons & 1) === 0) {
+        start.current = null
+        return
+      }
       if (Math.abs(e.clientY - s.y0) < DREMPEL) return
       activeer(e)
     }
@@ -269,6 +283,7 @@ export function CardList({ doc, selectedId, onSelect, onAdd, onDelete, onMove, o
             onPointerMove={beweeg}
             onPointerUp={() => stop(true)}
             onPointerCancel={() => stop(false)}
+            onLostPointerCapture={() => stop(false)}
           />
         )}
         <button
@@ -289,7 +304,12 @@ export function CardList({ doc, selectedId, onSelect, onAdd, onDelete, onMove, o
           onPointerMove={verplaatsbaar ? beweeg : undefined}
           onPointerUp={verplaatsbaar ? () => stop(true) : undefined}
           onPointerCancel={verplaatsbaar ? () => stop(false) : undefined}
-          onKeyDown={verplaatsbaar ? (e) => opToets(e, card, van) : undefined}
+          onLostPointerCapture={verplaatsbaar ? () => stop(false) : undefined}
+          onKeyDown={(e) => {
+            // Een toetsenbordklik is nooit de naklap van een sleepbeweging.
+            if (e.key === 'Enter' || e.key === ' ') negeerKlik.current = false
+            if (verplaatsbaar) opToets(e, card, van)
+          }}
           aria-current={card.id === selectedId ? 'true' : undefined}
           aria-keyshortcuts={verplaatsbaar ? 'Alt+ArrowUp Alt+ArrowDown' : undefined}
           title={
@@ -299,10 +319,14 @@ export function CardList({ doc, selectedId, onSelect, onAdd, onDelete, onMove, o
           }
         >
           <span className="cli-thumb">
-            {card.media && card.type !== 'chart' ? (
-              <img src={card.media.src} alt="" draggable={false} />
-            ) : card.type === 'chart' ? (
+            {card.type === 'chart' ? (
               <GrafiekIcoon />
+            ) : card.type === 'html' ? (
+              <span className="cli-thumb-html" aria-hidden="true">
+                &lt;/&gt;
+              </span>
+            ) : card.media ? (
+              <img src={card.media.src} alt="" draggable={false} />
             ) : (
               <span className="cli-thumb-empty" aria-hidden="true" />
             )}

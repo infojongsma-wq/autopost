@@ -63,6 +63,8 @@ export function emptyCard(type: CardType = 'image-text'): Card {
     graphicFit: 'kader',
     graphicFrameColor: '#FFFFFF',
     chart: emptyChart(),
+    html: null,
+    backdrop: null,
   }
 }
 
@@ -180,6 +182,7 @@ export function cardTypeLabel(type: CardType): string {
     case 'graphic': return 'Graphic'
     case 'compare': return 'Vergelijken'
     case 'chart': return 'Grafiek'
+    case 'html': return 'HTML-graphic'
     default: return 'Kaart'
   }
 }
@@ -188,7 +191,7 @@ export function cardTypeLabel(type: CardType): string {
  *  gebruikt zijn beeld als achtergrond — dat hoorde hier dus ook bij, anders
  *  staat er een foto op de kaart die je nergens kunt bewerken. */
 export function typeUsesMedia(type: CardType): boolean {
-  return type !== 'text' && type !== 'chart'
+  return type !== 'text' && type !== 'chart' && type !== 'html'
 }
 
 /** Heeft dit type een tweede beeld? Alleen de vergelijkkaart, en dan alleen
@@ -203,7 +206,7 @@ export function typeUsesTweedeTekst(card: Card): boolean {
 }
 
 export function typeUsesBody(type: CardType): boolean {
-  return type !== 'image'
+  return type !== 'image' && type !== 'html'
 }
 
 /**
@@ -253,7 +256,9 @@ export function kaartThema(card: Card, thema: Theme): Theme {
       ? card.quoteBackdrop
       : card.type === 'compare'
         ? card.compareBackdrop
-        : null
+        : card.type === 'chart' || card.type === 'html'
+          ? card.backdrop
+          : null
   if (!eigen) return thema
   return {
     ...thema,
@@ -316,9 +321,21 @@ function normaliseCard(raw: unknown): Card {
     graphicFit: input.graphicFit === 'vullend' ? 'vullend' : 'kader',
     graphicFrameColor: veiligeKleurOfNull(input.graphicFrameColor) ?? basis.graphicFrameColor,
     chart: normaliseChart(input.chart),
+    html: leesHtmlGraphic(input.html),
+    backdrop: veiligeKleurOfNull(input.backdrop),
     media,
     media2,
   }
+}
+
+/** Grotere HTML-graphics weigert de editor al bij het kiezen. */
+export const MAX_HTML_TEKENS = 12_000_000
+
+function leesHtmlGraphic(raw: unknown): Card['html'] {
+  if (!raw || typeof raw !== 'object') return null
+  const h = raw as Partial<NonNullable<Card['html']>>
+  if (typeof h.inhoud !== 'string' || h.inhoud.length === 0 || h.inhoud.length > MAX_HTML_TEKENS) return null
+  return { naam: typeof h.naam === 'string' ? h.naam.slice(0, 200) : '', inhoud: h.inhoud }
 }
 
 function normaliseMedia(raw: unknown): Card['media'] {

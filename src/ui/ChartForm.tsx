@@ -1,6 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ChartData, ChartKind } from '../model/types'
-import { MAX_LABELS, MAX_REEKSEN, chartKindLabel, leesGetal, leesTabel, nieuweReeks } from '../model/chart'
+import {
+  MAX_LABELS,
+  MAX_REEKSEN,
+  chartKindLabel,
+  leesGetal,
+  leesTabel,
+  nieuweReeks,
+  splitsTabel,
+} from '../model/chart'
 import { OOST_CREME, OOST_DONKERBLAUW, OOST_LICHTBLAUW, OOST_WIT, SECUNDAIR, type Swatch } from '../model/palette'
 import { Field, Segmented, TextInput, Toggle } from './controls'
 import { Stalen } from './Stalen'
@@ -115,11 +123,56 @@ export function ChartForm({ chart, onChange }: Props) {
     })
   }
 
+  const meldingRef = useRef<HTMLParagraphElement>(null)
+  const naPlakken = useRef(false)
+
+  // Na het overnemen van geplakte cellen gaat de focus naar de melding.
+  // Zolang hij in een tekstvak staat, is Ctrl+Z van dat vak en niet van de
+  // editor — en dan belooft de melding iets wat niet gebeurt.
+  useEffect(() => {
+    if (!naPlakken.current || !plakMelding) return
+    naPlakken.current = false
+    meldingRef.current?.focus()
+  }, [plakMelding])
+
   const opPlakken = (e: React.ClipboardEvent) => {
     const tekst = e.clipboardData.getData('text/plain')
-    // Eén getal of woord plakken is gewoon plakken in dat vakje; pas bij
-    // meerdere cellen nemen we de hele tabel over.
+    // Eén regel plakken — een getal, een woord, een zin met een komma — is
+    // gewoon plakken in dat vakje.
     if (!/[\t\n]/.test(tekst.trim())) return
+    const { rijen, afgekapt } = splitsTabel(tekst)
+    if (rijen.length === 0) return
+    const enkel = rijen.every((r) => r.length === 1)
+    if (enkel && rijen.length === 1) return
+
+    if (enkel) {
+      // Eén kolom: die hoort in de kolom waarin geplakt wordt, vanaf de rij
+      // waar de cursor staat — labels bij de labels, getallen bij hun reeks.
+      const doel = e.target instanceof HTMLElement ? e.target : null
+      const rij = Number(doel?.dataset.rij ?? 0)
+      const kol = Number(doel?.dataset.kol ?? 0)
+      e.preventDefault()
+      const cellen = rijen.map((r) => r[0])
+      const nodig = Math.min(MAX_LABELS, Math.max(n, rij + cellen.length))
+      const verleng = <T,>(lijst: T[], leeg: T) => [...lijst, ...Array.from({ length: nodig - lijst.length }, () => leeg)]
+      const labels = verleng(chart.labels, '')
+      const reeksen = chart.reeksen.map((r) => ({ ...r, waarden: verleng(r.waarden, null as number | null) }))
+      cellen.forEach((cel, k) => {
+        const i = rij + k
+        if (i >= nodig) return
+        if (kol === 0) labels[i] = cel
+        else if (reeksen[kol - 1]) reeksen[kol - 1].waarden[i] = leesGetal(cel)
+      })
+      zet({ labels, reeksen })
+      naPlakken.current = true
+      setPlakMelding(
+        `${cellen.length} ${kol === 0 ? 'labels' : 'getallen'} overgenomen${
+          rij + cellen.length > MAX_LABELS ? `; meer dan ${MAX_LABELS} rijen past niet` : ''
+        }. Ctrl+Z zet het terug.`,
+      )
+      return
+    }
+
     const tabel = leesTabel(tekst)
     if (!tabel) return
     e.preventDefault()
@@ -129,9 +182,10 @@ export function ChartForm({ chart, onChange }: Props) {
       reeksen: tabel.reeksen.map((r, j) => ({ ...r, kleur: chart.reeksen[j]?.kleur ?? null })),
       uitgelicht: null,
     })
+    naPlakken.current = true
     setPlakMelding(
-      tabel.afgekapt
-        ? `Overgenomen: ${tabel.labels.length} rijen. Meer dan ${MAX_REEKSEN} kolommen met cijfers of meer dan ${MAX_LABELS} rijen passen niet; de rest is weggelaten.`
+      tabel.afgekapt || afgekapt
+        ? `Overgenomen: ${tabel.labels.length} rijen. Meer dan ${MAX_REEKSEN} kolommen met cijfers of meer dan ${MAX_LABELS} rijen passen niet; de rest is weggelaten. Ctrl+Z zet de oude cijfers terug.`
         : `Overgenomen: ${tabel.labels.length} rijen, ${tabel.reeksen.length} ${tabel.reeksen.length === 1 ? 'reeks' : 'reeksen'}. Ctrl+Z zet de oude cijfers terug.`,
     )
   }
@@ -275,7 +329,7 @@ export function ChartForm({ chart, onChange }: Props) {
           )}
         </div>
         {plakMelding && (
-          <p className="msg msg-info" role="status">
+          <p className="msg msg-info" role="status" tabIndex={-1} ref={meldingRef}>
             {plakMelding}
           </p>
         )}

@@ -18,8 +18,8 @@ publiceren.
 - **Editor en voorvertoning lopen mee** — kies je links een moment, dan gaat
   de voorvertoning erheen; scrol je in de voorvertoning, dan volgt de selectie
   links en daarmee het bewerkpaneel de kaart die in beeld staat.
-- **Acht soorten kaarten** — titelkaart, beeld met tekst, alleen beeld, alleen
-  tekst, citaat, graphic, grafiek en vergelijken. Om te wisselen zonder je
+- **Negen soorten kaarten** — titelkaart, beeld met tekst, alleen beeld, alleen
+  tekst, citaat, graphic, grafiek, HTML-graphic en vergelijken. Om te wisselen zonder je
   werk kwijt te raken.
 - **Grafiek uit cijfers** — kolommen, liggende staven of een lijn, met
   hooguit drie reeksen. Cijfers typ je in een kleine tabel of plak je
@@ -31,7 +31,14 @@ publiceren.
   worden terwijl de rest gedempt blijft. De lezer ziet bij aanwijzen,
   aantikken of de pijltjestoetsen de precieze waarden; voor schermlezers staan
   alle cijfers in een verborgen tabel. De staven groeien uit de as zodra de
-  kaart in beeld komt, behalve bij wie beweging heeft uitgezet.
+  kaart in beeld komt, behalve bij wie beweging heeft uitgezet. De kaart kan
+  een eigen achtergrondkleur krijgen; tekst, as en reekskleuren volgen.
+- **HTML-graphic** — een kant-en-klare interactieve graphic als één
+  zelfstandig HTML-bestand. Het bestand gaat in het document mee, net als de
+  foto's, en speelt af in een iframe met `sandbox="allow-scripts"` via
+  `srcdoc`: de scripts draaien in een eigen, naamloze herkomst en kunnen niet
+  bij de editor, de bewaarde mappen of de pagina van het artikel. Beeldvullend
+  of met datum en kop van de kaart erboven; ook met een eigen achtergrond.
 - **Vergelijken** — twee beelden met één tekst, twee beelden met twee teksten,
   of één beeld met twee teksten. Beide beelden krijgen altijd dezelfde maat en
   beide tekstblokken ook; is de ene tekst korter, dan blijft er onderin ruimte

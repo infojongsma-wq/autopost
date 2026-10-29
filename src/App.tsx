@@ -126,6 +126,36 @@ export function App() {
   const selected =
     doc.cards.find((c) => c.id === selectedId) ?? orderedCards(doc)[0] ?? null
 
+  /**
+   * De voorvertoning kiest een andere kaart. Stond de cursor in een veld van
+   * het bewerkpaneel, dan gaat hij naar hetzelfde veld van de nieuwe kaart —
+   * anders verdwijnt hij met het oude formulier en loopt wat je daarna typt
+   * stilletjes in het niets.
+   */
+  const paneelRef = useRef<HTMLDivElement>(null)
+  const veldNaWissel = useRef<string | null>(null)
+  const huidigeSelectie = useRef<string | null>(null)
+  huidigeSelectie.current = selected?.id ?? null
+  const volgVoorvertoning = useCallback((id: string) => {
+    if (id === huidigeSelectie.current) return
+    const actief = document.activeElement
+    if (actief instanceof HTMLElement && paneelRef.current?.contains(actief)) {
+      veldNaWissel.current = actief.closest('.fld')?.querySelector('.fld-label')?.textContent ?? ''
+    }
+    setSelectedId(id)
+  }, [])
+  useEffect(() => {
+    const label = veldNaWissel.current
+    const paneel = paneelRef.current
+    if (label === null || !paneel) return
+    veldNaWissel.current = null
+    const veld = Array.from(paneel.querySelectorAll('.fld')).find(
+      (f) => f.querySelector('.fld-label')?.textContent === label,
+    )
+    const doel = veld?.querySelector<HTMLElement>('input, textarea, select, [contenteditable]') ?? paneel
+    doel.focus({ preventScroll: true })
+  }, [selected?.id])
+
   const patchCard = useCallback(
     (patch: Partial<Card>, label?: string) => {
       if (!selected) return
@@ -840,7 +870,7 @@ export function App() {
               voorvertoning erheen; scrol je in de voorvertoning, dan volgt de
               selectie — en daarmee het bewerkpaneel — de kaart die in beeld
               staat. */}
-          <Preview doc={doc} focusCardId={selected?.id ?? null} onActiveCard={setSelectedId} />
+          <Preview doc={doc} focusCardId={selected?.id ?? null} onActiveCard={volgVoorvertoning} />
         </main>
 
         <aside className="panel panel-right">
@@ -876,7 +906,7 @@ export function App() {
             </button>
           </div>
 
-          <div className="panel-scroll">
+          <div className="panel-scroll" ref={paneelRef} tabIndex={-1}>
             {tab === 'inhoud' &&
               (selected ? (
                 // De sleutel dwingt een verse invulling af bij het wisselen van

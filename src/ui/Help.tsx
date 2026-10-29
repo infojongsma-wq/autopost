@@ -55,9 +55,11 @@ export function HulpInhoud() {
       <section>
         <h3>Grafieken</h3>
         <p>
-          Er zijn twee soorten. Een <strong>graphic</strong> is een afbeelding,
+          Er zijn drie soorten. Een <strong>graphic</strong> is een afbeelding,
           bijvoorbeeld een infographic die de vormgeving al gemaakt heeft. Een{' '}
-          <strong>grafiek</strong> maak je in de editor zelf: je voert de cijfers
+          <strong>HTML-graphic</strong> is een kant-en-klare interactieve graphic
+          als HTML-bestand (zie hieronder). Een <strong>grafiek</strong> maak je
+          in de editor zelf: je voert de cijfers
           in en de tijdlijn tekent hem, in de huisstijl en in de kleuren van de
           tijdlijn. De lezer kan met de muis of een vinger een staaf of punt
           aanwijzen en ziet dan de precieze waarde; de staven groeien uit de as
@@ -74,7 +76,21 @@ export function HulpInhoud() {
         <p>
           Vul altijd de <strong>bron</strong> in; die komt rechtsonder als
           ‘Bron: …’. Met <em>Uitlichten</em> zet je één staaf in de volle kleur
-          en de rest gedempt — handig om te laten zien waar het om gaat.
+          en de rest gedempt — handig om te laten zien waar het om gaat. Onder{' '}
+          <em>Achtergrond van de kaart</em> geef je de grafiek een eigen kleur;
+          tekst, as en de kleuren van de staven passen zich daar vanzelf op aan.
+        </p>
+        <p>
+          <strong>HTML-graphic:</strong> kies bij <em>Soort kaart</em> voor{' '}
+          <strong>HTML-graphic</strong> en kies het bestand, of sleep het op het
+          vak. Het moet één zelfstandig bestand zijn met alles erin (lettertypes,
+          beelden, scripts), zoals de interactieve graphics van de vormgeving.
+          Het bestand gaat in de tijdlijn zelf mee; je hoeft het niet apart te
+          bewaren of te uploaden. De graphic draait afgeschermd en kan niets in
+          de editor of op de site aanraken. <em>Beeldvullend</em> geeft hem de
+          hele kaart; <em>Met datum en kop</em> zet die van de kaart erboven.
+          Haalt de graphic iets van internet, dan meldt de editor dat: zulke
+          onderdelen werken alleen zolang die bron bestaat.
         </p>
       </section>
 
