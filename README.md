@@ -47,6 +47,8 @@ publiceren.
   beide tekstblokken ook; is de ene tekst korter, dan blijft er onderin ruimte
   over in plaats van dat het beeld ernaast groter wordt. Elke helft kan een
   eigen gekleurd vlak krijgen, zodat het verschil ook in kleur te zien is.
+  Op een telefoon komt alles onder elkaar, en dan staat elke tekst direct
+  onder zijn eigen foto: foto, tekst, foto, tekst.
 - **Tekstopmaak** — vet, cursief, dun, en losse woorden in een kleur: wit en
   donkerblauw om terug te keren naar gewoon, de zes merkkleuren, en de zes
   zachte tinten uit de huisstijl als nuance. Geplakte tekst uit Word komt

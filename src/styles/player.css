@@ -1078,6 +1078,42 @@
   .pc-compare .pc-comparebeeld {
     aspect-ratio: 16 / 9;
   }
+  /* Twee beelden met elk een tekst: elke tekst direct onder zijn eigen foto.
+     In het brede rooster staan eerst beide beelden en dan beide teksten (zo
+     delen ze elk een rij); onder elkaar zou dat foto, foto, tekst, tekst
+     geven, en dan zoekt de lezer bij welke foto de tekst hoort. */
+  .pc-compare.is-twee-beeld-twee-tekst .pc-comparegrid > :nth-child(1) {
+    order: 1;
+  }
+  .pc-compare.is-twee-beeld-twee-tekst .pc-comparegrid > :nth-child(3) {
+    order: 2;
+  }
+  .pc-compare.is-twee-beeld-twee-tekst .pc-comparegrid > :nth-child(2) {
+    order: 3;
+  }
+  .pc-compare.is-twee-beeld-twee-tekst .pc-comparegrid > :nth-child(4) {
+    order: 4;
+  }
+  /* Onder elkaar houden de teksten hun volle hoogte en geven de foto's mee,
+     met een ondergrens. Werden de tekstvakken samengeperst, dan brak de tekst
+     midden in een regel af — en merkte het verkleinen van de tekst (--fit)
+     niets, omdat het overlopen binnen het vak bleef. */
+  .pc-compare .pc-comparetekst {
+    /* Beide nodig: een vak dat zijn inhoud afsnijdt, mag in een rooster
+       altijd tot nul krimpen, wat min-height ook zegt. */
+    min-height: auto;
+    overflow: visible;
+  }
+  .pc-compare.is-twee-beeld-twee-tekst .pc-comparebeeld,
+  .pc-compare.is-een-beeld-twee-tekst .pc-comparebeeld {
+    aspect-ratio: auto;
+  }
+  .pc-compare.is-twee-beeld-twee-tekst .pc-comparegrid {
+    grid-template-rows: minmax(64px, 1fr) auto minmax(64px, 1fr) auto;
+  }
+  .pc-compare.is-een-beeld-twee-tekst .pc-comparegrid {
+    grid-template-rows: minmax(80px, 1fr) auto auto;
+  }
 }
 
 /* ---------- graphic: kader of beeldvullend ---------- */
