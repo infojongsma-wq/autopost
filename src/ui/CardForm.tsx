@@ -456,7 +456,7 @@ export function CardForm({ card, eigenVolgorde = false, onChange }: Props) {
             <Field
               group
               label="Plek van de foto"
-              hint="Naast de grafiek staat de foto in een eigen kader; op een telefoon komt hij erboven. Achter de grafiek wordt hij gedimd, zodat de cijfers leesbaar blijven."
+              hint="Naast de grafiek staat de foto in een eigen kader; op een telefoon komt hij erboven. Achter de grafiek wordt hij gedimd, zodat de cijfers leesbaar blijven; aanwijzers op de foto worden daar niet getoond."
             >
               <Segmented
                 label="Plek van de foto"

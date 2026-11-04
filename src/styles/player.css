@@ -1140,20 +1140,33 @@
 .pc-chartfoto .pc-credit {
   margin-top: 8px;
 }
-/* Op een smal scherm past naast elkaar niet: de foto komt als band boven de
-   grafiek, die de meeste ruimte houdt. */
-@container (max-width: 560px) {
+/* Op een smal scherm past naast elkaar niet: de foto komt als lage band boven
+   de grafiek, die de meeste ruimte houdt. Dezelfde grens als bij beeld met
+   tekst ernaast: daaronder blijft er naast een zij-as te weinig over. De
+   inleiding houdt haar drie regels en de rechten passen op één regel. */
+@container (max-width: 640px) {
   .pc-chartkaart.is-foto-links .pc-inner,
   .pc-chartkaart.is-foto-rechts .pc-inner {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(80px, 26%) minmax(0, 1fr);
-    gap: 14px;
+    grid-template-rows: minmax(56px, 20%) minmax(0, 1fr);
+    gap: 12px;
   }
   .pc-chartkaart.is-foto-rechts .pc-chartfoto {
     order: 0;
   }
   .pc-chartfoto .pc-credit {
     margin-top: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pc-chartkaart.is-foto-links .pc-chartintro,
+  .pc-chartkaart.is-foto-rechts .pc-chartintro {
+    flex-shrink: 0;
+  }
+  .pc-chartkaart.is-foto-links .pc-chart,
+  .pc-chartkaart.is-foto-rechts .pc-chart {
+    min-height: 110px;
   }
 }
 .pc-chartkaart .pc-h3 {

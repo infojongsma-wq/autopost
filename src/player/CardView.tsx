@@ -399,19 +399,23 @@ function ChartCard({ card, theme, datum }: { card: Card; theme: Theme; datum: st
 
   const stijl: CSSProperties = card.backdrop ? { background: t.background, color: t.text } : {}
   if (plek === 'achter') {
-    // De sluier over de foto in de kleur van déze kaart, zodat de grafiek
-    // erop leesbaar blijft — ook met een eigen achtergrond.
+    // Een vlakke, dichte sluier in de kleur van déze kaart: geen verloop zoals
+    // op een titelkaart, want de getallen staan over de hele hoogte. Zo blijft
+    // ook kleine tekst leesbaar op Oost Blauw of rood, boven een lichte of
+    // donkere plek in de foto.
     Object.assign(stijl, {
       ['--veil-1' as string]: rgba(t.background, 0.9),
-      ['--veil-2' as string]: rgba(t.background, 0.78),
-      ['--veil-3' as string]: rgba(t.background, 0.6),
-      ['--veil-4' as string]: rgba(t.background, 0.5),
+      ['--veil-2' as string]: rgba(t.background, 0.9),
     })
   }
 
   return (
     <article className={`pc pc-chartkaart ${plek ? `is-foto-${plek}` : ''}`} style={stijl}>
-      {foto && plek === 'achter' && <Beeld media={foto} theme={t} veil="strong" />}
+      {/* Zonder aanwijzers: achter een grafiek zouden ballonnen en lijnen
+          dwars door de staven lopen, en aanwijzen kan er niet. */}
+      {foto && plek === 'achter' && (
+        <Beeld media={{ ...foto, annotations: [] }} theme={t} veil="strong" />
+      )}
       <div className="pc-inner">
         {foto && naast && (
           <figure className="pc-chartfoto">

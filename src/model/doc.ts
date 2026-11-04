@@ -330,7 +330,10 @@ function normaliseCard(raw: unknown): Card {
     html: leesHtmlGraphic(input.html),
     htmlFit: input.htmlFit === 'kader' ? 'kader' : 'vullend',
     backdrop: veiligeKleurOfNull(input.backdrop),
-    media,
+    // Vóór de foto bij grafieken bleef bij het omzetten van een fotokaart naar
+    // een grafiek de foto onzichtbaar in het bestand staan. Zonder deze regel
+    // dook die bij het openen ineens naast de grafiek op.
+    media: input.type === 'chart' && input.chartFotoPlek === undefined ? null : media,
     media2,
   }
 }
