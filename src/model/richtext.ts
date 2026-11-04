@@ -28,8 +28,7 @@ export const LICHT_CLASS = 'tx-licht'
  */
 export function sanitizeRich(html: string): string {
   if (typeof document === 'undefined') return ''
-  const bron = document.createElement('div')
-  bron.innerHTML = html
+  const bron = ontleed(html)
   const doel = document.createElement('div')
   kopieer(bron, doel)
   return doel.innerHTML
@@ -92,9 +91,17 @@ function vertaal(tag: string, el: HTMLElement): HTMLElement | null {
 /** Platte tekst uit opgemaakte tekst — voor lengtes en samenvattingen. */
 export function platteTekst(html: string): string {
   if (typeof document === 'undefined') return html
-  const el = document.createElement('div')
-  el.innerHTML = html
-  return el.textContent ?? ''
+  return ontleed(html).textContent ?? ''
+}
+
+/**
+ * Leest HTML in een los document zonder venster. Daar laadt niets en draait
+ * niets: in de echte pagina zou een <img onerror=…> uit een bestand al
+ * uitgevoerd worden terwijl hij nog wordt ontleed — vóór het filter hem
+ * weggooit.
+ */
+function ontleed(html: string): HTMLElement {
+  return new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html').body
 }
 
 /** Zet platte tekst om in veilige HTML. Gebruikt bij het inlezen van oudere

@@ -14,7 +14,7 @@ import { buildDate, sortKey } from './dates'
 import { emptyChart, normaliseChart } from './chart'
 import { THEMA_DONKER, tekstVoor } from './palette'
 import { contrastRatio } from './contrast'
-import { isHtml, sanitizeRich, tekstNaarHtml } from './richtext'
+import { isHtml, platteTekst, sanitizeRich, tekstNaarHtml } from './richtext'
 
 export const DEFAULT_SETTINGS: Settings = {
   form: 'vertical',
@@ -329,7 +329,9 @@ function normaliseCard(raw: unknown): Card {
     chart: normaliseChart(input.chart),
     chartFotoPlek:
       input.chartFotoPlek === 'links' || input.chartFotoPlek === 'achter' ? input.chartFotoPlek : 'rechts',
-    chartTekst: leesTekst(input.chartTekst),
+    // Een blok met alleen spaties of een kale <br> is geen blok: anders neemt
+    // een onzichtbare kolom de helft van de grafiek in.
+    chartTekst: platteTekst(leesTekst(input.chartTekst)).trim() ? leesTekst(input.chartTekst) : '',
     chartTekstPlek:
       input.chartTekstPlek === 'links' || input.chartTekstPlek === 'onder' ? input.chartTekstPlek : 'rechts',
     html: leesHtmlGraphic(input.html),

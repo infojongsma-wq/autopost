@@ -21,6 +21,7 @@ import { Field, NumberInput, Segmented, Select, TextArea, TextInput, Toggle } fr
 import { ACHTERGRONDEN, KADER_KLEUREN } from '../model/palette'
 import { mediaStyle } from '../player/media'
 import { RichText } from './RichText'
+import { platteTekst } from '../model/richtext'
 import { Stalen } from './Stalen'
 import { ChartForm } from './ChartForm'
 import { HtmlVeld } from './HtmlVeld'
@@ -465,7 +466,16 @@ export function CardForm({ card, eigenVolgorde = false, onChange }: Props) {
               <Segmented
                 label="Plek van de foto"
                 value={card.chartFotoPlek}
-                onChange={(v) => onChange({ chartFotoPlek: v })}
+                // Een tekstblok bij de foto verhuist mee naar de andere kant;
+                // anders staat het later, als de foto weer weg is, ineens aan
+                // een kant die niemand koos.
+                onChange={(v) =>
+                  onChange(
+                    v !== 'achter' && card.chartTekstPlek !== 'onder'
+                      ? { chartFotoPlek: v, chartTekstPlek: v }
+                      : { chartFotoPlek: v },
+                  )
+                }
                 options={[
                   { value: 'links', label: 'Links' },
                   { value: 'rechts', label: 'Rechts' },
@@ -510,6 +520,9 @@ export function CardForm({ card, eigenVolgorde = false, onChange }: Props) {
  * naast, dan komt het tekstblok in de kolom van die foto — drie kolommen
  * naast elkaar laten de grafiek te smal over.
  */
+/** Ongeveer zoveel tekens passen op een telefoon in het blok. */
+const LANG_TEKSTBLOK = 350
+
 function TekstblokVeld({
   card,
   onChange,
@@ -523,7 +536,7 @@ function TekstblokVeld({
     <Field
       group
       label="Tekstblok (niet verplicht)"
-      hint="Voor uitleg of een conclusie bij de grafiek. Leeg laten betekent: geen blok. Te lange tekst wordt iets kleiner gezet tot hij past; op een telefoon komt het blok onder de grafiek."
+      hint="Voor uitleg of een conclusie bij de grafiek. Leeg laten betekent: geen blok. Is de tekst te lang, dan wordt hij iets kleiner gezet; op een telefoon komt het blok onder de grafiek."
     >
       <RichText
         value={card.chartTekst}
@@ -532,6 +545,12 @@ function TekstblokVeld({
         placeholder="Wat moet de lezer van deze cijfers weten?"
         onChange={(v) => onChange({ chartTekst: v }, 'grafiektekst')}
       />
+      {platteTekst(card.chartTekst).length > LANG_TEKSTBLOK && (
+        <p className="msg msg-warn">
+          Een lang tekstblok: op een telefoon of in een klein kader past niet alles, en loopt het
+          einde weg. Houd het kort, of zet het onder de grafiek.
+        </p>
+      )}
       {card.chartTekst && (
         <Segmented
           label="Plek van het tekstblok"
