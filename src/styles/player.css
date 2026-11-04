@@ -1105,6 +1105,70 @@
   flex-direction: column;
   min-height: 0;
 }
+.pc-chartkolom {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* Een foto naast de grafiek: twee kolommen, de grafiek de bredere. */
+.pc-chartkaart.is-foto-links .pc-inner,
+.pc-chartkaart.is-foto-rechts .pc-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: clamp(16px, 3cqi, 36px);
+}
+.pc-chartkaart.is-foto-rechts .pc-inner {
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+}
+.pc-chartkaart.is-foto-rechts .pc-chartfoto {
+  order: 2;
+}
+.pc-chartfoto {
+  margin: 0;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pc-chartfoto .pc-mediabox {
+  overflow: hidden;
+  border-radius: var(--radius-card);
+}
+.pc-chartfoto .pc-credit {
+  margin-top: 8px;
+}
+/* Op een smal scherm past naast elkaar niet: de foto komt als lage band boven
+   de grafiek, die de meeste ruimte houdt. Dezelfde grens als bij beeld met
+   tekst ernaast: daaronder blijft er naast een zij-as te weinig over. De
+   inleiding houdt haar drie regels en de rechten passen op één regel. */
+@container (max-width: 640px) {
+  .pc-chartkaart.is-foto-links .pc-inner,
+  .pc-chartkaart.is-foto-rechts .pc-inner {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(56px, 20%) minmax(0, 1fr);
+    gap: 12px;
+  }
+  .pc-chartkaart.is-foto-rechts .pc-chartfoto {
+    order: 0;
+  }
+  .pc-chartfoto .pc-credit {
+    margin-top: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pc-chartkaart.is-foto-links .pc-chartintro,
+  .pc-chartkaart.is-foto-rechts .pc-chartintro {
+    flex-shrink: 0;
+  }
+  .pc-chartkaart.is-foto-links .pc-chart,
+  .pc-chartkaart.is-foto-rechts .pc-chart {
+    min-height: 110px;
+  }
+}
 .pc-chartkaart .pc-h3 {
   margin-bottom: 8px;
 }

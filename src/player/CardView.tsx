@@ -393,27 +393,57 @@ function ChartCard({ card, theme, datum }: { card: Card; theme: Theme; datum: st
   const t = kaartThema(card, theme)
   const { kop, tekst } = leesbaar(card, t)
   const bron = card.chart.bron.trim()
+  const foto = card.media
+  const plek = foto ? card.chartFotoPlek : null
+  const naast = plek === 'links' || plek === 'rechts'
+
+  const stijl: CSSProperties = card.backdrop ? { background: t.background, color: t.text } : {}
+  if (plek === 'achter') {
+    // Een vlakke, dichte sluier in de kleur van déze kaart: geen verloop zoals
+    // op een titelkaart, want de getallen staan over de hele hoogte. Zo blijft
+    // ook kleine tekst leesbaar op Oost Blauw of rood, boven een lichte of
+    // donkere plek in de foto.
+    Object.assign(stijl, {
+      ['--veil-1' as string]: rgba(t.background, 0.9),
+      ['--veil-2' as string]: rgba(t.background, 0.9),
+    })
+  }
+
   return (
-    <article
-      className="pc pc-chartkaart"
-      style={card.backdrop ? { background: t.background, color: t.text } : undefined}
-    >
+    <article className={`pc pc-chartkaart ${plek ? `is-foto-${plek}` : ''}`} style={stijl}>
+      {/* Zonder aanwijzers: achter een grafiek zouden ballonnen en lijnen
+          dwars door de staven lopen, en aanwijzen kan er niet. */}
+      {foto && plek === 'achter' && (
+        <Beeld media={{ ...foto, annotations: [] }} theme={t} veil="strong" />
+      )}
       <div className="pc-inner">
-        <Meta datum={datum} theme={t} />
-        <Kop card={card} niveau={3} kleur={kop} />
-        {card.body && (
-          <p
-            className="pc-body pc-chartintro"
-            style={tekst ? { color: tekst } : undefined}
-            dangerouslySetInnerHTML={{ __html: sanitizeRich(card.body) }}
-          />
+        {foto && naast && (
+          <figure className="pc-chartfoto">
+            <div className="pc-mediabox">
+              <img src={foto.src} alt={foto.alt} style={mediaStyle(foto, 'cover')} />
+              <Aanwijzers media={foto} theme={t} fit="cover" />
+            </div>
+            <Credit card={card} />
+          </figure>
         )}
-        <Grafiek chart={card.chart} theme={t} />
-        {bron && (
-          <p className="pc-credit pc-chartbron">
-            {/^bron\b/i.test(bron) ? bron : `Bron: ${bron}`}
-          </p>
-        )}
+        <div className="pc-chartkolom">
+          <Meta datum={datum} theme={t} />
+          <Kop card={card} niveau={3} kleur={kop} />
+          {card.body && (
+            <p
+              className="pc-body pc-chartintro"
+              style={tekst ? { color: tekst } : undefined}
+              dangerouslySetInnerHTML={{ __html: sanitizeRich(card.body) }}
+            />
+          )}
+          <Grafiek chart={card.chart} theme={t} />
+          {bron && (
+            <p className="pc-credit pc-chartbron">
+              {/^bron\b/i.test(bron) ? bron : `Bron: ${bron}`}
+            </p>
+          )}
+          {plek === 'achter' && <Credit card={card} />}
+        </div>
       </div>
     </article>
   )

@@ -32,7 +32,9 @@ publiceren.
   aantikken of de pijltjestoetsen de precieze waarden; voor schermlezers staan
   alle cijfers in een verborgen tabel. De staven groeien uit de as zodra de
   kaart in beeld komt, behalve bij wie beweging heeft uitgezet. De kaart kan
-  een eigen achtergrondkleur krijgen; tekst, as en reekskleuren volgen.
+  een eigen achtergrondkleur krijgen; tekst, as en reekskleuren volgen. Een
+  foto erbij mag, maar hoeft niet: links of rechts naast de grafiek (op een
+  telefoon erboven), of gedimd erachter.
 - **HTML-graphic** — een kant-en-klare interactieve graphic als één
   zelfstandig HTML-bestand. Het bestand gaat in het document mee, net als de
   foto's, en speelt af in een iframe met `sandbox="allow-scripts"` via

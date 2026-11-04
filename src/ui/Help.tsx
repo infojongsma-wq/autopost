@@ -81,6 +81,14 @@ export function HulpInhoud() {
           tekst, as en de kleuren van de staven passen zich daar vanzelf op aan.
         </p>
         <p>
+          Een foto bij de grafiek is niet verplicht. Voeg je er een toe onder{' '}
+          <em>Foto (niet verplicht)</em>, dan kies je de plek: links of rechts
+          naast de grafiek in een eigen kader (op een telefoon komt hij erboven),
+          of achter de grafiek, gedimd zodat de cijfers leesbaar blijven.
+          Brandpunt, uitsnede, rechten en aanwijzers werken net als bij andere
+          foto's. Met <em>Verwijder</em> is de foto weer weg.
+        </p>
+        <p>
           <strong>HTML-graphic:</strong> kies bij <em>Soort kaart</em> voor{' '}
           <strong>HTML-graphic</strong> en kies het bestand, of sleep het op het
           vak. Het moet één zelfstandig bestand zijn met alles erin (lettertypes,

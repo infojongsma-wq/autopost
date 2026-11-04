@@ -63,6 +63,7 @@ export function emptyCard(type: CardType = 'image-text'): Card {
     graphicFit: 'kader',
     graphicFrameColor: '#FFFFFF',
     chart: emptyChart(),
+    chartFotoPlek: 'rechts',
     html: null,
     htmlFit: 'vullend',
     backdrop: null,
@@ -192,7 +193,7 @@ export function cardTypeLabel(type: CardType): string {
  *  gebruikt zijn beeld als achtergrond — dat hoorde hier dus ook bij, anders
  *  staat er een foto op de kaart die je nergens kunt bewerken. */
 export function typeUsesMedia(type: CardType): boolean {
-  return type !== 'text' && type !== 'chart' && type !== 'html'
+  return type !== 'text' && type !== 'html'
 }
 
 /** Heeft dit type een tweede beeld? Alleen de vergelijkkaart, en dan alleen
@@ -324,10 +325,15 @@ function normaliseCard(raw: unknown): Card {
     graphicFit: input.graphicFit === 'vullend' ? 'vullend' : 'kader',
     graphicFrameColor: veiligeKleurOfNull(input.graphicFrameColor) ?? basis.graphicFrameColor,
     chart: normaliseChart(input.chart),
+    chartFotoPlek:
+      input.chartFotoPlek === 'links' || input.chartFotoPlek === 'achter' ? input.chartFotoPlek : 'rechts',
     html: leesHtmlGraphic(input.html),
     htmlFit: input.htmlFit === 'kader' ? 'kader' : 'vullend',
     backdrop: veiligeKleurOfNull(input.backdrop),
-    media,
+    // Vóór de foto bij grafieken bleef bij het omzetten van een fotokaart naar
+    // een grafiek de foto onzichtbaar in het bestand staan. Zonder deze regel
+    // dook die bij het openen ineens naast de grafiek op.
+    media: input.type === 'chart' && input.chartFotoPlek === undefined ? null : media,
     media2,
   }
 }
