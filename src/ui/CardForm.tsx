@@ -449,7 +449,27 @@ export function CardForm({ card, eigenVolgorde = false, onChange }: Props) {
 
       {typeUsesMedia(card.type) && (
         <div className="form-block">
-          <h3 className="form-h3">{typeUsesTweedeMedia(card) ? 'Eerste beeld' : 'Beeld'}</h3>
+          <h3 className="form-h3">
+            {typeUsesTweedeMedia(card) ? 'Eerste beeld' : card.type === 'chart' ? 'Foto (niet verplicht)' : 'Beeld'}
+          </h3>
+          {card.type === 'chart' && card.media && (
+            <Field
+              group
+              label="Plek van de foto"
+              hint="Naast de grafiek staat de foto in een eigen kader; op een telefoon komt hij erboven. Achter de grafiek wordt hij gedimd, zodat de cijfers leesbaar blijven."
+            >
+              <Segmented
+                label="Plek van de foto"
+                value={card.chartFotoPlek}
+                onChange={(v) => onChange({ chartFotoPlek: v })}
+                options={[
+                  { value: 'links', label: 'Links' },
+                  { value: 'rechts', label: 'Rechts' },
+                  { value: 'achter', label: 'Achter de grafiek' },
+                ]}
+              />
+            </Field>
+          )}
           <ImageField
             media={card.media}
             cropped={card.type !== 'graphic'}

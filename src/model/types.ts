@@ -93,6 +93,15 @@ export interface HtmlGraphic {
   inhoud: string
 }
 
+/** Waar de foto bij een grafiek staat, als die er een heeft. */
+export type ChartFotoPlek =
+  /** In een eigen kader links van de grafiek; op een telefoon erboven. */
+  | 'links'
+  /** In een eigen kader rechts van de grafiek; op een telefoon erboven. */
+  | 'rechts'
+  /** Over de hele kaart, gedimd, met de grafiek erover. */
+  | 'achter'
+
 /** De vorm van een grafiek. */
 export type ChartKind =
   /** Staande staven: voor een reeks jaren of maanden. */
@@ -270,6 +279,8 @@ export interface Card {
 
   /** Alleen bij type 'chart'. */
   chart: ChartData
+  /** Bij een grafiek met foto: waar die staat. Zonder foto telt dit niet. */
+  chartFotoPlek: ChartFotoPlek
 
   /** Alleen bij type 'html'. */
   html: HtmlGraphic | null
