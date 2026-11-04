@@ -64,6 +64,8 @@ export function emptyCard(type: CardType = 'image-text'): Card {
     graphicFrameColor: '#FFFFFF',
     chart: emptyChart(),
     chartFotoPlek: 'rechts',
+    chartTekst: '',
+    chartTekstPlek: 'rechts',
     html: null,
     htmlFit: 'vullend',
     backdrop: null,
@@ -327,6 +329,9 @@ function normaliseCard(raw: unknown): Card {
     chart: normaliseChart(input.chart),
     chartFotoPlek:
       input.chartFotoPlek === 'links' || input.chartFotoPlek === 'achter' ? input.chartFotoPlek : 'rechts',
+    chartTekst: leesTekst(input.chartTekst),
+    chartTekstPlek:
+      input.chartTekstPlek === 'links' || input.chartTekstPlek === 'onder' ? input.chartTekstPlek : 'rechts',
     html: leesHtmlGraphic(input.html),
     htmlFit: input.htmlFit === 'kader' ? 'kader' : 'vullend',
     backdrop: veiligeKleurOfNull(input.backdrop),

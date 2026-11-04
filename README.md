@@ -34,7 +34,8 @@ publiceren.
   kaart in beeld komt, behalve bij wie beweging heeft uitgezet. De kaart kan
   een eigen achtergrondkleur krijgen; tekst, as en reekskleuren volgen. Een
   foto erbij mag, maar hoeft niet: links of rechts naast de grafiek (op een
-  telefoon erboven), of gedimd erachter.
+  telefoon erboven), of gedimd erachter. Datzelfde geldt voor een tekstblok,
+  naast of onder de grafiek; naast een foto deelt het diens kolom.
 - **HTML-graphic** — een kant-en-klare interactieve graphic als één
   zelfstandig HTML-bestand. Het bestand gaat in het document mee, net als de
   foto's, en speelt af in een iframe met `sandbox="allow-scripts"` via

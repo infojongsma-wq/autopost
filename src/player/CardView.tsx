@@ -395,7 +395,20 @@ function ChartCard({ card, theme, datum }: { card: Card; theme: Theme; datum: st
   const bron = card.chart.bron.trim()
   const foto = card.media
   const plek = foto ? card.chartFotoPlek : null
-  const naast = plek === 'links' || plek === 'rechts'
+  const fotoNaast = plek === 'links' || plek === 'rechts'
+
+  // Het tekstblok staat naast of onder de grafiek. Staat er al een foto
+  // naast, dan deelt het diens kolom: drie kolommen naast elkaar laten de
+  // grafiek te smal over.
+  const tekstPlek = card.chartTekst ? card.chartTekstPlek : null
+  const tekstNaast = tekstPlek === 'links' || tekstPlek === 'rechts'
+  const zijde = fotoNaast ? plek : tekstNaast ? tekstPlek : null
+  const tekstStijl = tekst ? { color: tekst } : undefined
+  const tekstblok = (waar: 'naast' | 'onder') => (
+    <Inner base="pc-charttekst" className={`is-${waar}`} style={tekstStijl}>
+      <div className="pc-body" dangerouslySetInnerHTML={{ __html: sanitizeRich(card.chartTekst) }} />
+    </Inner>
+  )
 
   const stijl: CSSProperties = card.backdrop ? { background: t.background, color: t.text } : {}
   if (plek === 'achter') {
@@ -410,21 +423,29 @@ function ChartCard({ card, theme, datum }: { card: Card; theme: Theme; datum: st
   }
 
   return (
-    <article className={`pc pc-chartkaart ${plek ? `is-foto-${plek}` : ''}`} style={stijl}>
+    <article
+      className={`pc pc-chartkaart ${plek === 'achter' ? 'is-foto-achter' : ''} ${zijde ? `is-zij-${zijde}` : ''}`}
+      style={stijl}
+    >
       {/* Zonder aanwijzers: achter een grafiek zouden ballonnen en lijnen
           dwars door de staven lopen, en aanwijzen kan er niet. */}
       {foto && plek === 'achter' && (
         <Beeld media={{ ...foto, annotations: [] }} theme={t} veil="strong" />
       )}
       <div className="pc-inner">
-        {foto && naast && (
-          <figure className="pc-chartfoto">
-            <div className="pc-mediabox">
-              <img src={foto.src} alt={foto.alt} style={mediaStyle(foto, 'cover')} />
-              <Aanwijzers media={foto} theme={t} fit="cover" />
-            </div>
-            <Credit card={card} />
-          </figure>
+        {zijde && (
+          <div className={`pc-chartzij ${fotoNaast ? 'heeft-foto' : ''}`}>
+            {foto && fotoNaast && (
+              <figure className="pc-chartfoto">
+                <div className="pc-mediabox">
+                  <img src={foto.src} alt={foto.alt} style={mediaStyle(foto, 'cover')} />
+                  <Aanwijzers media={foto} theme={t} fit="cover" />
+                </div>
+                <Credit card={card} />
+              </figure>
+            )}
+            {tekstNaast && tekstblok('naast')}
+          </div>
         )}
         <div className="pc-chartkolom">
           <Meta datum={datum} theme={t} />
@@ -432,11 +453,12 @@ function ChartCard({ card, theme, datum }: { card: Card; theme: Theme; datum: st
           {card.body && (
             <p
               className="pc-body pc-chartintro"
-              style={tekst ? { color: tekst } : undefined}
+              style={tekstStijl}
               dangerouslySetInnerHTML={{ __html: sanitizeRich(card.body) }}
             />
           )}
           <Grafiek chart={card.chart} theme={t} />
+          {tekstPlek === 'onder' && tekstblok('onder')}
           {bron && (
             <p className="pc-credit pc-chartbron">
               {/^bron\b/i.test(bron) ? bron : `Bron: ${bron}`}
