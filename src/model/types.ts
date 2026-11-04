@@ -102,6 +102,10 @@ export type ChartFotoPlek =
   /** Over de hele kaart, gedimd, met de grafiek erover. */
   | 'achter'
 
+/** Waar het tekstblok bij een grafiek staat. Staat er al een foto naast de
+ *  grafiek, dan betekenen links en rechts: in de kolom van die foto. */
+export type ChartTekstPlek = 'links' | 'rechts' | 'onder'
+
 /** De vorm van een grafiek. */
 export type ChartKind =
   /** Staande staven: voor een reeks jaren of maanden. */
@@ -281,6 +285,10 @@ export interface Card {
   chart: ChartData
   /** Bij een grafiek met foto: waar die staat. Zonder foto telt dit niet. */
   chartFotoPlek: ChartFotoPlek
+  /** Een tekstblok bij de grafiek, naast of onder; leeg = geen blok. Los van
+   *  de korte inleiding (`body`) boven de grafiek. */
+  chartTekst: string
+  chartTekstPlek: ChartTekstPlek
 
   /** Alleen bij type 'html'. */
   html: HtmlGraphic | null

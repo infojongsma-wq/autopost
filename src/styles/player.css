@@ -1112,22 +1112,31 @@
   display: flex;
   flex-direction: column;
 }
-/* Een foto naast de grafiek: twee kolommen, de grafiek de bredere. */
-.pc-chartkaart.is-foto-links .pc-inner,
-.pc-chartkaart.is-foto-rechts .pc-inner {
+/* Een zijkolom naast de grafiek, met een foto, een tekstblok of allebei:
+   twee kolommen, de grafiek de bredere. */
+.pc-chartkaart.is-zij-links .pc-inner,
+.pc-chartkaart.is-zij-rechts .pc-inner {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
   grid-template-rows: minmax(0, 1fr);
   gap: clamp(16px, 3cqi, 36px);
 }
-.pc-chartkaart.is-foto-rechts .pc-inner {
+.pc-chartkaart.is-zij-rechts .pc-inner {
   grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
 }
-.pc-chartkaart.is-foto-rechts .pc-chartfoto {
+.pc-chartkaart.is-zij-rechts .pc-chartzij {
   order: 2;
+}
+.pc-chartzij {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 .pc-chartfoto {
   margin: 0;
+  flex: 1 1 0;
   min-width: 0;
   min-height: 0;
   display: flex;
@@ -1140,19 +1149,76 @@
 .pc-chartfoto .pc-credit {
   margin-top: 8px;
 }
-/* Op een smal scherm past naast elkaar niet: de foto komt als lage band boven
-   de grafiek, die de meeste ruimte houdt. Dezelfde grens als bij beeld met
-   tekst ernaast: daaronder blijft er naast een zij-as te weinig over. De
-   inleiding houdt haar drie regels en de rechten passen op één regel. */
+/* Het tekstblok. Past het niet, dan verkleint --fit de tekst (zie Inner). */
+.pc-charttekst {
+  min-height: 0;
+  overflow: hidden;
+}
+.pc-charttekst .pc-body {
+  max-width: none;
+}
+.pc-charttekst[data-afgekapt] {
+  -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent);
+  mask-image: linear-gradient(to bottom, #000 72%, transparent);
+}
+/* Alleen tekst in de zijkolom: midden naast de grafiek. Met een foto erboven:
+   hooguit de helft van de kolom, de foto houdt de rest. */
+.pc-chartzij:not(.heeft-foto) .pc-charttekst {
+  margin: auto 0;
+}
+.pc-chartzij.heeft-foto .pc-charttekst {
+  flex: 0 1 auto;
+  max-height: 50%;
+}
+.pc-charttekst.is-onder {
+  flex: 0 1 auto;
+  max-height: 30%;
+  margin-top: 12px;
+}
+/* Op een smal scherm past naast elkaar niet. De zijkolom valt uiteen: de
+   foto komt als lage band boven de grafiek, het tekstblok eronder. Dezelfde
+   grens als bij beeld met tekst ernaast: daaronder blijft er naast een zij-as
+   te weinig over. De inleiding houdt haar drie regels en de rechten passen op
+   één regel. */
 @container (max-width: 640px) {
-  .pc-chartkaart.is-foto-links .pc-inner,
-  .pc-chartkaart.is-foto-rechts .pc-inner {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(56px, 20%) minmax(0, 1fr);
+  .pc-chartkaart.is-zij-links .pc-inner,
+  .pc-chartkaart.is-zij-rechts .pc-inner {
+    display: flex;
+    flex-direction: column;
     gap: 12px;
   }
-  .pc-chartkaart.is-foto-rechts .pc-chartfoto {
+  .pc-chartkaart .pc-chartzij {
+    display: contents;
+  }
+  .pc-chartkaart .pc-chartfoto {
     order: 0;
+    flex: 0 0 20%;
+    min-height: 56px;
+  }
+  .pc-chartkaart.is-zij-links .pc-chartkolom,
+  .pc-chartkaart.is-zij-rechts .pc-chartkolom {
+    order: 1;
+  }
+  /* Ook de grafiekkolom valt uiteen, zodat het tekstblok direct onder de
+     grafiek komt en de bronregel de laatste regel blijft. */
+  .pc-chartkaart.is-zij-links .pc-chartkolom,
+  .pc-chartkaart.is-zij-rechts .pc-chartkolom {
+    display: contents;
+  }
+  .pc-chartkaart .pc-chartzij .pc-charttekst {
+    order: 2;
+    flex: 0 1 auto;
+    max-height: 28%;
+    margin: 0;
+  }
+  .pc-chartkaart.is-zij-links .pc-chartbron,
+  .pc-chartkaart.is-zij-rechts .pc-chartbron,
+  .pc-chartkaart.is-zij-links .pc-chartkolom > .pc-credit,
+  .pc-chartkaart.is-zij-rechts .pc-chartkolom > .pc-credit {
+    order: 3;
+  }
+  .pc-charttekst.is-onder {
+    max-height: 28%;
   }
   .pc-chartfoto .pc-credit {
     margin-top: 4px;
@@ -1160,12 +1226,12 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .pc-chartkaart.is-foto-links .pc-chartintro,
-  .pc-chartkaart.is-foto-rechts .pc-chartintro {
+  .pc-chartkaart.is-zij-links .pc-chartintro,
+  .pc-chartkaart.is-zij-rechts .pc-chartintro {
     flex-shrink: 0;
   }
-  .pc-chartkaart.is-foto-links .pc-chart,
-  .pc-chartkaart.is-foto-rechts .pc-chart {
+  .pc-chartkaart.is-zij-links .pc-chart,
+  .pc-chartkaart.is-zij-rechts .pc-chart {
     min-height: 110px;
   }
 }

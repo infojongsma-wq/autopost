@@ -89,6 +89,14 @@ export function HulpInhoud() {
           foto's. Met <em>Verwijder</em> is de foto weer weg.
         </p>
         <p>
+          Naast de korte <em>Inleiding</em> boven de grafiek kun je een{' '}
+          <strong>tekstblok</strong> toevoegen, voor uitleg of een conclusie. Kies
+          links of rechts naast de grafiek, of onder de grafiek. Staat er al een
+          foto naast, dan komt het tekstblok onder die foto. Is de tekst te lang,
+          dan wordt hij iets kleiner gezet; op een telefoon komt het blok onder
+          de grafiek. Leeg laten betekent: geen tekstblok.
+        </p>
+        <p>
           <strong>HTML-graphic:</strong> kies bij <em>Soort kaart</em> voor{' '}
           <strong>HTML-graphic</strong> en kies het bestand, of sleep het op het
           vak. Het moet één zelfstandig bestand zijn met alles erin (lettertypes,

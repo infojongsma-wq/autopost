@@ -14,7 +14,7 @@ import { buildDate, sortKey } from './dates'
 import { emptyChart, normaliseChart } from './chart'
 import { THEMA_DONKER, tekstVoor } from './palette'
 import { contrastRatio } from './contrast'
-import { isHtml, sanitizeRich, tekstNaarHtml } from './richtext'
+import { isHtml, platteTekst, sanitizeRich, tekstNaarHtml } from './richtext'
 
 export const DEFAULT_SETTINGS: Settings = {
   form: 'vertical',
@@ -64,6 +64,8 @@ export function emptyCard(type: CardType = 'image-text'): Card {
     graphicFrameColor: '#FFFFFF',
     chart: emptyChart(),
     chartFotoPlek: 'rechts',
+    chartTekst: '',
+    chartTekstPlek: 'rechts',
     html: null,
     htmlFit: 'vullend',
     backdrop: null,
@@ -327,6 +329,11 @@ function normaliseCard(raw: unknown): Card {
     chart: normaliseChart(input.chart),
     chartFotoPlek:
       input.chartFotoPlek === 'links' || input.chartFotoPlek === 'achter' ? input.chartFotoPlek : 'rechts',
+    // Een blok met alleen spaties of een kale <br> is geen blok: anders neemt
+    // een onzichtbare kolom de helft van de grafiek in.
+    chartTekst: platteTekst(leesTekst(input.chartTekst)).trim() ? leesTekst(input.chartTekst) : '',
+    chartTekstPlek:
+      input.chartTekstPlek === 'links' || input.chartTekstPlek === 'onder' ? input.chartTekstPlek : 'rechts',
     html: leesHtmlGraphic(input.html),
     htmlFit: input.htmlFit === 'kader' ? 'kader' : 'vullend',
     backdrop: veiligeKleurOfNull(input.backdrop),

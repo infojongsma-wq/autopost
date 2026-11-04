@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { Card, HtmlGraphic, Media, Theme } from '../model/types'
 import { formatDate } from '../model/dates'
-import { sanitizeRich } from '../model/richtext'
+import { platteTekst, sanitizeRich } from '../model/richtext'
 import { afgeleid, rgba, tekstVoor } from '../model/palette'
 import { contrastRatio } from '../model/contrast'
 import { mediaStyle, creditLine } from './media'
@@ -83,12 +83,19 @@ function Inner({
         f = Math.max(0.68, Math.round((f - 0.05) * 100) / 100)
         el.style.setProperty('--fit', String(f))
       }
+      // Past het ook op de kleinste maat niet, dan loopt het einde zacht weg
+      // (zie de stijlbladen) in plaats van midden door een regel te breken.
+      el.toggleAttribute('data-afgekapt', el.scrollHeight > el.clientHeight + 1)
     }
     pas()
-    // Hermeten bij elk ander kaderformaat; --fit verandert de buitenmaat niet,
-    // dus dit lust niet.
+    // Hermeten bij elk ander kaderformaat. De hele kaart verandert niet van
+    // maat door --fit, dus daar lust dit niet. Een blok dat zich naar zijn
+    // inhoud voegt — het tekstblok bij een grafiek — wordt na het verkleinen
+    // zelf kleiner en merkt dan niet dat zijn vak groeit; daarom wordt dat vak
+    // ook in de gaten gehouden.
     const observer = new ResizeObserver(pas)
     observer.observe(el)
+    if (base !== 'pc-inner' && el.parentElement) observer.observe(el.parentElement)
     return () => observer.disconnect()
   })
 
@@ -395,7 +402,20 @@ function ChartCard({ card, theme, datum }: { card: Card; theme: Theme; datum: st
   const bron = card.chart.bron.trim()
   const foto = card.media
   const plek = foto ? card.chartFotoPlek : null
-  const naast = plek === 'links' || plek === 'rechts'
+  const fotoNaast = plek === 'links' || plek === 'rechts'
+
+  // Het tekstblok staat naast of onder de grafiek. Staat er al een foto
+  // naast, dan deelt het diens kolom: drie kolommen naast elkaar laten de
+  // grafiek te smal over.
+  const tekstPlek = card.chartTekst && platteTekst(card.chartTekst).trim() ? card.chartTekstPlek : null
+  const tekstNaast = tekstPlek === 'links' || tekstPlek === 'rechts'
+  const zijde = fotoNaast ? plek : tekstNaast ? tekstPlek : null
+  const tekstStijl = tekst ? { color: tekst } : undefined
+  const tekstblok = (waar: 'naast' | 'onder') => (
+    <Inner base="pc-charttekst" className={`is-${waar}`} style={tekstStijl}>
+      <div className="pc-body" dangerouslySetInnerHTML={{ __html: sanitizeRich(card.chartTekst) }} />
+    </Inner>
+  )
 
   const stijl: CSSProperties = card.backdrop ? { background: t.background, color: t.text } : {}
   if (plek === 'achter') {
@@ -410,21 +430,29 @@ function ChartCard({ card, theme, datum }: { card: Card; theme: Theme; datum: st
   }
 
   return (
-    <article className={`pc pc-chartkaart ${plek ? `is-foto-${plek}` : ''}`} style={stijl}>
+    <article
+      className={`pc pc-chartkaart ${plek === 'achter' ? 'is-foto-achter' : ''} ${zijde ? `is-zij-${zijde}` : ''}`}
+      style={stijl}
+    >
       {/* Zonder aanwijzers: achter een grafiek zouden ballonnen en lijnen
           dwars door de staven lopen, en aanwijzen kan er niet. */}
       {foto && plek === 'achter' && (
         <Beeld media={{ ...foto, annotations: [] }} theme={t} veil="strong" />
       )}
       <div className="pc-inner">
-        {foto && naast && (
-          <figure className="pc-chartfoto">
-            <div className="pc-mediabox">
-              <img src={foto.src} alt={foto.alt} style={mediaStyle(foto, 'cover')} />
-              <Aanwijzers media={foto} theme={t} fit="cover" />
-            </div>
-            <Credit card={card} />
-          </figure>
+        {zijde && (
+          <div className={`pc-chartzij ${fotoNaast ? 'heeft-foto' : ''}`}>
+            {foto && fotoNaast && (
+              <figure className="pc-chartfoto">
+                <div className="pc-mediabox">
+                  <img src={foto.src} alt={foto.alt} style={mediaStyle(foto, 'cover')} />
+                  <Aanwijzers media={foto} theme={t} fit="cover" />
+                </div>
+                <Credit card={card} />
+              </figure>
+            )}
+            {tekstNaast && tekstblok('naast')}
+          </div>
         )}
         <div className="pc-chartkolom">
           <Meta datum={datum} theme={t} />
@@ -432,11 +460,12 @@ function ChartCard({ card, theme, datum }: { card: Card; theme: Theme; datum: st
           {card.body && (
             <p
               className="pc-body pc-chartintro"
-              style={tekst ? { color: tekst } : undefined}
+              style={tekstStijl}
               dangerouslySetInnerHTML={{ __html: sanitizeRich(card.body) }}
             />
           )}
           <Grafiek chart={card.chart} theme={t} />
+          {tekstPlek === 'onder' && tekstblok('onder')}
           {bron && (
             <p className="pc-credit pc-chartbron">
               {/^bron\b/i.test(bron) ? bron : `Bron: ${bron}`}
