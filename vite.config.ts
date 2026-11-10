@@ -40,9 +40,47 @@ function kijkpagina(): Plugin {
   }
 }
 
+/**
+ * Zet naast de editor een piepkleine tijdlijn, `meettest.html`, om de
+ * kijkmeting op de echte site te controleren: openen, en in PostHog onder
+ * Activity verschijnt 'Meettest' — zonder eerst zelf iets te publiceren.
+ */
+function meettest(): Plugin {
+  return {
+    name: 'tijdlijn-meettest',
+    apply: 'build',
+    generateBundle() {
+      let sjabloon = ''
+      try {
+        sjabloon = readFileSync(resolve(process.cwd(), VIEWER_PAD), 'utf8')
+      } catch {
+        return
+      }
+      const doc = {
+        version: 1,
+        name: 'Meettest',
+        settings: {},
+        theme: {},
+        cards: [
+          {
+            id: 'meettest',
+            type: 'title',
+            title: 'Meettest',
+            subtitle: 'Een proeftijdlijn om de kijkcijfers in PostHog te controleren.',
+            date: { year: 2026, precision: 'year' },
+          },
+        ],
+      }
+      // Als functie, zodat $-tekens in de JSON niet als vervangpatroon tellen.
+      const source = sjabloon.replace('"__TIJDLIJN_DOCUMENT__"', () => JSON.stringify(doc))
+      if (source !== sjabloon) this.emitFile({ type: 'asset', fileName: 'meettest.html', source })
+    },
+  }
+}
+
 export default defineConfig({
   base: './',
-  plugins: [react(), kijkpagina(), ...(singleFile ? [viteSingleFile()] : [])],
+  plugins: [react(), kijkpagina(), ...(singleFile ? [viteSingleFile()] : [meettest()])],
   build: {
     outDir: singleFile ? 'dist-singlefile' : 'dist',
     // Fonts inline zetten zou het bestand met ~230 KB opblazen; in de losse build

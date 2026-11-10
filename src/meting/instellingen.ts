@@ -9,7 +9,7 @@
  * De project API key (begint met phc_) is openbaar: hij kan alleen gegevens
  * versturen, niet uitlezen. Hij mag dus in de gepubliceerde pagina staan.
  */
-export const POSTHOG_KEY: string = import.meta.env.VITE_POSTHOG_KEY || 'phc_HIER_JOUW_KEY'
+export const POSTHOG_KEY: string = import.meta.env.VITE_POSTHOG_KEY || 'phc_yAm6qJAgzES57J92XkmJjtiPsf5XwAVS3hNgdLwkg7mb'
 
 /** De EU-server van PostHog. */
 export const POSTHOG_HOST: string = import.meta.env.VITE_POSTHOG_HOST || 'https://eu.i.posthog.com'

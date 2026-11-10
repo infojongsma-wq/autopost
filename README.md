@@ -183,6 +183,11 @@ Zonder sleutel, of met de voorbeeldwaarde, verstuurt een tijdlijn niets en
 werkt hij gewoon. Een tijdlijn die je als bestand op je eigen computer opent,
 meet ook niets.
 
+**Controleren.** Naast de editor staat `meettest.html` (bijvoorbeeld
+`…vercel.app/meettest.html`): een proeftijdlijn met de naam *Meettest*. Open
+hem, en in PostHog onder *Activity* verschijnt binnen een paar seconden een
+`$pageview`, na 15 seconden kijken een `tijdlijn_kijktijd`.
+
 Let op: de meting komt in het tijdlijnbestand op het moment van exporteren.
 Een tijdlijn die al online stond, meet pas als hij opnieuw gepubliceerd is
 met een editor waarin de sleutel staat.
