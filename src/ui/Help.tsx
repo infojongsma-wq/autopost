@@ -156,6 +156,15 @@ export function HulpInhoud() {
           browsers gebruik je <em>Download het bestand</em> en zet je (of de
           beheerder) het zelf in de map.
         </p>
+        <p>
+          <strong>Kijkcijfers.</strong> Een gepubliceerde tijdlijn telt hoe vaak
+          hij bekeken is, en hoeveel mensen 15 seconden en 1 minuut keken. Dat
+          zie je in PostHog, per tijdlijn onder zijn naam. Alleen echte kijktijd
+          telt: het tabblad is open én de tijdlijn staat in beeld. Er worden
+          geen cookies gebruikt en er wordt niets op het apparaat van de lezer
+          bewaard. De editor zelf en de voorvertoning meten niets. Een tijdlijn
+          die al online stond, meet pas na opnieuw publiceren.
+        </p>
       </section>
 
       <section>
