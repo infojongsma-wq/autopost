@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { normaliseDoc } from '../model/doc'
 import { Player } from '../player/Player'
+import { startMeting } from '../meting/meting'
 import '../styles/tokens.css'
 import './viewer.css'
 
@@ -39,9 +40,19 @@ if (rauw === null || typeof rauw === 'string') {
     '<p class="viewer-leeg">Deze pagina bevat nog geen tijdlijn. ' +
     'Exporteer hem opnieuw vanuit de tijdlijn-editor.</p>'
 } else {
+  const doc = normaliseDoc(rauw)
   createRoot(root).render(
     <StrictMode>
-      <Player doc={normaliseDoc(rauw)} />
+      <Player doc={doc} />
     </StrictMode>,
   )
+  // Alleen hier, in de gepubliceerde tijdlijn: de editor meet niets.
+  startMeting({
+    naam: doc.name,
+    element: root,
+    kenmerken: {
+      vorm: doc.settings.form === 'vertical' ? 'verticaal' : 'filmstrip',
+      kaarten: doc.cards.length,
+    },
+  })
 }

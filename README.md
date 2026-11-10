@@ -105,6 +105,9 @@ publiceren.
   HTML-bestand met alles erin: de speler, je foto's en de fonts. Dat bestand
   zet je op de webserver en haal je met een iframe in een artikel. Geen server,
   geen database, geen tweede bestand dat mee moet.
+- **Kijkcijfers** — elke gepubliceerde tijdlijn meldt aan PostHog (EU) hoe vaak
+  hij bekeken is en hoeveel mensen 15 seconden en 1 minuut keken. Zie
+  *Kijkcijfers* hieronder.
 
 ## Een tijdlijn op de site zetten
 
@@ -154,6 +157,41 @@ Let op: wat je exporteert wordt gepubliceerd. Het voorbeelddossier bevat foto's
 van derden en is testmateriaal — daar hoort eigen of gelicentieerd beeld in
 voordat er iets online gaat.
 
+## Kijkcijfers
+
+Elke tijdlijn die via *Embed* wordt gemaakt, meet zelf hoe hij bekeken wordt.
+Per bezoek gaan er hooguit drie berichten naar PostHog Cloud (EU):
+
+| Event | Wanneer | Belangrijkste kenmerken |
+| --- | --- | --- |
+| `$pageview` | de tijdlijn komt voor het eerst in beeld | `tijdlijn`, `bestand`, `vorm`, `kaarten` |
+| `tijdlijn_kijktijd` | na 15 en na 60 seconden kijken | idem, plus `seconden` (15 of 60) |
+
+`tijdlijn` is de naam boven in de editor; `bestand` de bestandsnaam op de
+server. Alleen echte kijktijd telt: het tabblad is zichtbaar én minstens de
+helft van de tijdlijn staat in beeld (belangrijk als hij als iframe midden in
+een artikel staat). Er is geen bibliotheek, geen cookie en geen opslag op het
+apparaat: elk bezoek krijgt een willekeurig nummer dat nergens bewaard wordt,
+en de events gaan zonder persoonsprofiel (`$process_person_profile: false`).
+Een funnel *weergave → 15 s → 1 min* werkt daardoor per bezoek.
+
+**De sleutel.** De meting heeft de *Project API key* van PostHog nodig (begint
+met `phc_`). Die is publiek: hij kan alleen gegevens versturen, niet uitlezen.
+Hij wordt bij het bouwen ingevuld uit de omgevingsvariabele
+`VITE_POSTHOG_KEY`; de standaardwaarde staat in `src/meting/instellingen.ts`.
+Zonder sleutel, of met de voorbeeldwaarde, verstuurt een tijdlijn niets en
+werkt hij gewoon. Een tijdlijn die je als bestand op je eigen computer opent,
+meet ook niets.
+
+**Controleren.** Naast de editor staat `meettest.html` (bijvoorbeeld
+`…vercel.app/meettest.html`): een proeftijdlijn met de naam *Meettest*. Open
+hem, en in PostHog onder *Activity* verschijnt binnen een paar seconden een
+`$pageview`, na 15 seconden kijken een `tijdlijn_kijktijd`.
+
+Let op: de meting komt in het tijdlijnbestand op het moment van exporteren.
+Een tijdlijn die al online stond, meet pas als hij opnieuw gepubliceerd is
+met een editor waarin de sleutel staat.
+
 ## De map `voorbeelden/`
 
 Voor het testen van de inbedding, zonder eerst zelf iets te exporteren:
@@ -167,9 +205,11 @@ een beheerder de hele keten (serveren, iframe, scrollgedrag) in één keer.
 
 ## Online zetten met Vercel
 
-De editor is een gewone statische site: geen server, geen database, geen
-omgevingsvariabelen. `vercel.json` staat klaar met de juiste instellingen
-(Vite, build naar `dist/`, alle paden terug naar `index.html`).
+De editor is een gewone statische site: geen server, geen database.
+`vercel.json` staat klaar met de juiste instellingen (Vite, build naar
+`dist/`, alle paden terug naar `index.html`). De enige omgevingsvariabele is
+`VITE_POSTHOG_KEY` voor de kijkcijfers (zie hierboven): vul die in onder
+*Settings → Environment Variables* en deploy daarna opnieuw.
 
 1. Ga naar [vercel.com/new](https://vercel.com/new) en kies deze repository.
 2. Vercel herkent Vite zelf; de instellingen uit `vercel.json` worden gebruikt.

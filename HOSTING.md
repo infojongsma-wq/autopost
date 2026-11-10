@@ -17,8 +17,13 @@ Node.js 20 of nieuwer.
 
 ```bash
 npm ci
-npm run build          # resultaat in dist/
+VITE_POSTHOG_KEY=phc_... npm run build   # resultaat in dist/
 ```
+
+`VITE_POSTHOG_KEY` is de Project API key van PostHog voor de kijkcijfers (zie
+*Gepubliceerde tijdlijnen*). Hij komt bij het bouwen in het exportsjabloon.
+Zonder deze variabele werkt alles, maar meten geëxporteerde tijdlijnen niets.
+`VITE_POSTHOG_HOST` is optioneel; standaard `https://eu.i.posthog.com`.
 
 `npm run build` doet twee dingen achter elkaar: eerst wordt de kijk-pagina
 gebouwd (`dist-viewer/viewer.html`), daarna de editor, die dat bestand als
@@ -108,8 +113,16 @@ zet iemand de bestanden met de hand neer.
 De editor exporteert een tijdlijn als één zelfstandig HTML-bestand van
 ongeveer 1,5 tot 2 MB, afhankelijk van het aantal foto's en HTML-graphics.
 Daar zit alles in: de speler, de teksten, de foto's als `data:`-URL, de
-HTML-graphics en de fonts. **Nul verwijzingen naar buiten** — tenzij een
-HTML-graphic zelf iets van internet laadt; de editor waarschuwt daarvoor.
+HTML-graphics en de fonts. **Er wordt niets van buiten geladen** — tenzij
+een HTML-graphic zelf iets van internet laadt; de editor waarschuwt daarvoor.
+
+Wel **verstuurt** een tijdlijn kijkcijfers: hooguit drie kleine POST-verzoeken
+per bezoek naar `https://eu.i.posthog.com/i/v0/e/` (weergave, 15 s en 60 s
+kijken). Geen cookies, geen opslag op het apparaat, geen persoonsprofiel; het
+bezoeknummer is willekeurig en wordt nergens bewaard. Zet in PostHog onder
+*Project settings* ook **Discard client IP data** aan, dan wordt het IP-adres
+van de lezer niet bewaard. Een *billing limit* voorkomt onverwachte kosten.
+Alleen de kijk-pagina meet; de editor zelf stuurt niets.
 
 Zo'n bestand hoort in een publieke map te staan, gescheiden van de editor,
 bijvoorbeeld `https://rtvoost.nl/tijdlijnen/`. Het wordt met een `<iframe>` in
@@ -124,13 +137,16 @@ een artikel gehaald:
 ></iframe>
 ```
 
-Twee dingen om te controleren:
+Om te controleren:
 
 - **Content Security Policy.** Staat er een CSP op de site, dan moet het
   tijdlijn-adres bij `frame-src` staan. Serveer je vanaf hetzelfde domein, dan
   speelt dit niet.
 - **CMS.** Sommige redactiesystemen strippen `<iframe>` uit artikelen of
   hanteren een witte lijst met domeinen.
+- **CSP voor de kijkcijfers.** Staat er een CSP op de tijdlijnenmap, dan moet
+  `connect-src` `https://eu.i.posthog.com` toestaan, anders komt er geen
+  meting binnen. De tijdlijn zelf werkt dan gewoon.
 - **Geen strenge CSP op de tijdlijnenmap zelf.** Een tijdlijnbestand bevat
   zijn eigen script inline, en een kaart van het type HTML-graphic speelt een
   interactieve graphic af in een `<iframe sandbox="allow-scripts" srcdoc=…>`
