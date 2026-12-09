@@ -47,7 +47,9 @@ publiceren.
   - *YouTube*: de redacteur plakt een gewone YouTube-link; de editor bewaart
     alleen de video-id. In de tijdlijn staat een rustig vlak met een
     afspeelknop. Pas na een klik laadt de speler (van `youtube-nocookie.com`),
-    daarvoor maakt de pagina geen verbinding met YouTube. Verlaat de lezer de
+    daarvoor maakt de pagina geen verbinding met YouTube. In plaats van het
+    donkere vlak kan de redacteur een eigen omslagfoto uploaden (bijvoorbeeld een
+    beeld uit de video); de afspeelknop staat daar dan overheen. Verlaat de lezer de
     kaart, dan verdwijnt de speler weer. Eronder staat een link om de video op
     YouTube zelf te openen. De video speelt dus *in* de kaart, niet op een
     nieuwe pagina: de lezer blijft in het verhaal.
