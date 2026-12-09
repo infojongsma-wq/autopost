@@ -411,13 +411,13 @@ export function ChartForm({ chart, onChange }: Props) {
         >
           <select
             className="inp inp-select"
-            value={chart.uitgelicht ?? ''}
+            value={taart && !taartDelen(chart).some((d) => d.i === chart.uitgelicht) ? '' : (chart.uitgelicht ?? '')}
             onChange={(e) => zet({ uitgelicht: e.target.value === '' ? null : Number(e.target.value) })}
           >
             <option value="">Niets uitlichten</option>
-            {chart.labels.map((l, i) => (
+            {(taart ? taartDelen(chart).map((d) => d.i) : chart.labels.map((_, i) => i)).map((i) => (
               <option key={i} value={i}>
-                {l || `Rij ${i + 1}`}
+                {chart.labels[i] || `Rij ${i + 1}`}
               </option>
             ))}
           </select>

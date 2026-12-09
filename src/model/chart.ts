@@ -348,18 +348,23 @@ function kandidaatKleuren(achtergrond: string, accent: string): string[] {
 
 /**
  * De kleuren van de delen van een cirkeldiagram, in volgorde: het accent van
- * de tijdlijn eerst, dan de rest van de rij uit `reeksKleuren`. Naast elkaar
- * liggende delen verschillen zo altijd; bij meer delen dan kleuren begint de
- * rij opnieuw (de editor waarschuwt vanaf MAX_TAARTDELEN).
+ * de tijdlijn eerst, dan de rest van de rij uit `reeksKleuren`, zonder
+ * dubbelen. Bij meer delen dan kleuren komen ze terug in een tint (de editor
+ * waarschuwt vanaf MAX_TAARTDELEN).
  */
 export function taartKleuren(aantal: number, achtergrond: string, accent: string): string[] {
-  const rij = kandidaatKleuren(achtergrond, accent)
-  const bron = rij.length > 0 ? rij : [accent]
+  // Het accent staat soms ook elders in de rij (geel op het blauwe thema, blauw
+  // op het lichte): elke kleur komt maar één keer voor.
+  const uniek: string[] = []
+  for (const k of kandidaatKleuren(achtergrond, accent)) {
+    if (!uniek.some((u) => u.toLowerCase() === k.toLowerCase())) uniek.push(k)
+  }
+  const bron = uniek.length > 0 ? uniek : [accent]
   // Is de rij op, dan komen dezelfde kleuren terug in een tint richting de
-  // achtergrond, zodat het laatste deel niet dezelfde kleur heeft als het eerste.
+  // achtergrond.
   return Array.from({ length: aantal }, (_, i) => {
     const kleur = bron[i % bron.length]
-    return i < bron.length ? kleur : meng(kleur, achtergrond, 0.45)
+    return i < bron.length ? kleur : meng(kleur, achtergrond, 0.6)
   })
 }
 

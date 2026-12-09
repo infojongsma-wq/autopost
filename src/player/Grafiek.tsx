@@ -934,9 +934,11 @@ function tekenTaart(chart: ChartData, b: number, h: number, o: Opties, donut: bo
   const demp = gedempt(o.theme.text, o.theme.background)
   const eenheidIsProcent = chart.eenheid.trim() === '%'
   const toon = chart.toonWaarden
+  // Een uit te lichten rij zonder taartpunt (nul, leeg) telt niet: dan blijft alles in kleur.
+  const uitl = o.uitlichten !== null && delen.some((d) => d.i === o.uitlichten) ? o.uitlichten : null
 
   const kleurVan = (idx: number) =>
-    o.uitlichten === null ? kleuren[idx] : delen[idx].i === o.uitlichten ? o.kleuren[0] : demp
+    uitl === null || delen[idx].i === uitl ? kleuren[idx] : demp
   const labelVan = (i: number) => chart.labels[i] || `Waarde ${i + 1}`
   const aandeelTekst = (aandeel: number) => formatGetal(aandeel * 100, '%', aandeel < 0.1 ? 1 : 0)
   const deelTekst = (d: { w: number; aandeel: number }) => (eenheidIsProcent ? o.kort(d.w) : aandeelTekst(d.aandeel))
@@ -944,7 +946,7 @@ function tekenTaart(chart: ChartData, b: number, h: number, o: Opties, donut: bo
 
   // De legenda: een rij per deel. Breed scherm: rechts naast de cirkel;
   // smal of hoog: eronder, desgewenst in twee kolommen.
-  const rij = fs * 1.8
+  let rij = fs * 1.8
   const zwaai = fs * 0.8
   const labelB = Math.max(0, ...delen.map((d) => breedte(labelVan(d.i), fs)))
   const waardeB = Math.max(0, ...delen.map((d) => breedte(legendaWaarde(d), fs)))
@@ -958,24 +960,32 @@ function tekenTaart(chart: ChartData, b: number, h: number, o: Opties, donut: bo
   let ly = 0
   let kolommen = 1
   let kolomBreedte = kolomB
+  let legenda = true
   if (zij) {
+    // Past de legenda niet in de hoogte, dan worden de rijen lager.
+    rij = Math.min(rij, h / Math.max(1, k))
+    legenda = rij >= fs * 1.2
     kolomBreedte = Math.min(kolomB, b * 0.46)
-    const gebied = b - kolomBreedte - fs * 2
-    D = Math.max(60, Math.min(gebied, h))
-    cx = Math.max(D / 2, gebied / 2)
+    const gebied = legenda ? b - kolomBreedte - fs * 2 : b
+    D = Math.min(gebied, h)
+    cx = gebied / 2
     cy = h / 2
     lx = Math.min(b - kolomBreedte, cx + D / 2 + fs * 2)
     ly = Math.max(0, (h - k * rij) / 2)
   } else {
     kolommen = b >= 380 && k > 3 ? 2 : 1
-    const legendaH = Math.ceil(k / kolommen) * rij
-    D = Math.max(90, Math.min(b, h - legendaH - fs))
+    const legendaH = (kolommen2: number) => Math.ceil(k / kolommen2) * rij
+    // Te weinig hoogte voor de cirkel? Dan eerst twee kolommen, en anders geen legenda.
+    if (h - legendaH(kolommen) - fs < Math.min(b, h) * 0.5 && kolommen === 1 && b >= 300) kolommen = 2
+    legenda = h - legendaH(kolommen) - fs >= Math.min(b, h) * 0.45
+    D = legenda ? Math.min(b, h - legendaH(kolommen) - fs) : Math.min(b, h)
     cx = b / 2
     cy = D / 2
     kolomBreedte = Math.min(kolomB, b / kolommen - fs)
     lx = Math.max(0, (b - (kolomBreedte * kolommen + fs * (kolommen - 1))) / 2)
     ly = D + fs
   }
+  D = Math.max(24, D)
   const R = Math.max(10, D / 2 - 7)
   const r = donut ? R * 0.6 : 0
 
@@ -1003,10 +1013,13 @@ function tekenTaart(chart: ChartData, b: number, h: number, o: Opties, donut: bo
     if (!donut || r < fs * 2.6) return null
     const d = actiefIdx >= 0 ? delen[actiefIdx] : null
     if (!d && !toon) return null
-    const kop = d ? inkorten(labelVan(d.i), r * 1.6, fs) : 'Totaal'
     const som = delen.reduce((t, x) => t + x.w, 0)
     const waarde = d ? o.voluit(d.w) : o.voluit(som)
-    const fsC = klem(r * 0.28, fs, fs * 1.9)
+    // De waarde moet in het gat passen: kleiner lettertype, en past het dan nog
+    // niet, geen tekst in het gat (de uitleg en de legenda hebben hem ook).
+    const fsC = Math.min(klem(r * 0.28, fs, fs * 1.9), (r * 1.7) / (waarde.length * LETTER))
+    if (fsC < fs * 0.75) return null
+    const kop = d ? inkorten(labelVan(d.i), r * 1.7, fsC * 0.62) : 'Totaal'
     return { kop, waarde, fsC }
   })()
 
@@ -1084,10 +1097,10 @@ function tekenTaart(chart: ChartData, b: number, h: number, o: Opties, donut: bo
           </text>
         </g>
       )}
-      {delen.map((d, idx) => {
+      {legenda && delen.map((d, idx) => {
         const p = rijPlek(idx)
         const actief = idx === actiefIdx
-        const nadruk = actief || d.i === o.uitlichten
+        const nadruk = actief || d.i === uitl
         const kolom = kolomBreedte
         const label = inkorten(labelVan(d.i), Math.max(fs * 3, kolom - zwaai - fs * 0.6 - (waardeB > 0 ? waardeB + fs * 1.2 : 0)) + 2, fs)
         return (
@@ -1118,7 +1131,7 @@ function tekenTaart(chart: ChartData, b: number, h: number, o: Opties, donut: bo
   return {
     inhoud,
     indexBij: (px, py) => {
-      for (let idx = 0; idx < k; idx++) {
+      for (let idx = 0; legenda && idx < k; idx++) {
         const p = rijPlek(idx)
         if (px >= p.x - 6 && px <= p.x + kolomBreedte + 6 && py >= p.y && py <= p.y + rij) return delen[idx].i
       }
