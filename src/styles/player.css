@@ -1821,13 +1821,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
-  padding: 0 26px;
+  min-height: 38px;
+  padding: 0 22px;
   border-radius: var(--radius-pill);
   background: #1361ff;
   color: #fff;
   font-family: inherit;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.01em;
   line-height: 1;
@@ -2063,4 +2063,43 @@
    binnen het vak vallen. */
 .vp .pc-vidknop:focus-visible {
   outline-offset: -4px;
+}
+
+/* YouTube met een eigen omslagfoto: de foto vult het vak, een lichte sluier
+   houdt de afspeelknop er altijd uit springen. */
+.pc-ytomslag {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+.pc-ytfacade.heeft-omslag::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.08) 45%, rgba(0, 0, 0, 0.18));
+}
+.pc-ytfacade.heeft-omslag .pc-vidicoon {
+  position: relative;
+  z-index: 1;
+  width: 72px;
+  height: 72px;
+  background: rgba(19, 23, 32, 0.82);
+  color: #fff;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+  transition: transform 0.15s ease;
+}
+.pc-ytfacade.heeft-omslag:hover .pc-vidicoon {
+  transform: scale(1.06);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pc-ytfacade.heeft-omslag .pc-vidicoon {
+    transition: none;
+  }
+  .pc-ytfacade.heeft-omslag:hover .pc-vidicoon {
+    transform: none;
+  }
 }

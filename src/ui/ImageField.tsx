@@ -18,6 +18,8 @@ interface Props {
   /** Bij een grafiek wordt niets bijgesneden, dus brandpunt en zoom hebben
    *  daar geen betekenis. */
   cropped: boolean
+  /** Voor een omslagfoto: een foto waar niets op aangewezen wordt. */
+  zonderAanwijzers?: boolean
 }
 
 /** Verhouding van een staand telefoonscherm, voor de uitsnede-hulplijn. */
@@ -26,7 +28,7 @@ const MOBIEL = 9 / 16
 /** Hoogte waarop het voorbeeldkader wordt afgetopt. */
 const MAX_PREVIEW_HOOGTE = 240
 
-export function ImageField({ media, onChange, cropped }: Props) {
+export function ImageField({ media, onChange, cropped, zonderAanwijzers = false }: Props) {
   const [bezig, setBezig] = useState(false)
   const [meldingen, setMeldingen] = useState<ImageWarning[]>([])
   const [fout, setFout] = useState<string | null>(null)
@@ -261,12 +263,14 @@ export function ImageField({ media, onChange, cropped }: Props) {
         </p>
       )}
 
-      <Aanwijzers
-        annotations={media.annotations}
-        actief={actieveAanwijzer}
-        onActief={setActieveAanwijzer}
-        onWijzig={zetAanwijzers}
-      />
+      {!zonderAanwijzers && (
+        <Aanwijzers
+          annotations={media.annotations}
+          actief={actieveAanwijzer}
+          onActief={setActieveAanwijzer}
+          onWijzig={zetAanwijzers}
+        />
+      )}
     </div>
   )
 }

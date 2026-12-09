@@ -367,9 +367,23 @@ export function CardForm({ card, eigenVolgorde = false, datumStandaard = true, o
             />
           </Field>
           {card.videoBron === 'youtube' ? (
-            <Field group label="YouTube-link">
-              <YouTubeVeld key={card.id} id={card.youtube} onChange={(youtube) => onChange({ youtube }, 'youtube')} />
-            </Field>
+            <>
+              <Field group label="YouTube-link">
+                <YouTubeVeld key={card.id} id={card.youtube} onChange={(youtube) => onChange({ youtube }, 'youtube')} />
+              </Field>
+              <Field
+                group
+                label="Omslagfoto (niet verplicht)"
+                hint="Staat op de kaart tot de lezer op afspelen klikt, met een afspeelknop eroverheen. Neem bijvoorbeeld een beeld uit de video. Zonder foto staat er een donker vlak. De foto komt uit je eigen bestand, dus YouTube weet niets van de kaart zolang er niet geklikt is."
+              >
+                <ImageField
+                  media={card.media}
+                  cropped
+                  zonderAanwijzers
+                  onChange={(media, label) => onChange({ media }, label)}
+                />
+              </Field>
+            </>
           ) : (
             <Field group label="Videobestand">
               <VideoVeld video={card.video} onChange={(video, label) => onChange({ video }, label)} />

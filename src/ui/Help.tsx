@@ -130,6 +130,9 @@ export function HulpInhoud() {
           <li>
             <strong>YouTube</strong>: plak de gewone link van de video. In de
             tijdlijn staat een afspeelknop; pas als de lezer klikt, laadt YouTube.
+            Je kunt daar een eigen <em>omslagfoto</em> onder zetten, bijvoorbeeld
+            een beeld uit de video: die foto staat op de kaart met de afspeelknop
+            eroverheen.
             Zo blijft de tijdlijn snel en wordt er niets geladen van mensen die de
             video niet bekijken. De video speelt in de kaart zelf, zodat de lezer
             in het verhaal blijft; onder de video staat ook een link om hem op

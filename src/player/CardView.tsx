@@ -703,7 +703,7 @@ function VideoCard({
         {!heeftVideo ? (
           <Empty theme={theme} tekst="Nog geen video gekozen" />
         ) : youtube ? (
-          <YouTubeSpeler id={card.youtube} titel={titel} inBeeld={inBeeld} />
+          <YouTubeSpeler id={card.youtube} titel={titel} inBeeld={inBeeld} omslag={card.media} />
         ) : clip ? (
           <VideoSpeler clip={clip} titel={titel} inBeeld={inBeeld} />
         ) : null}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import type { VideoClip } from '../model/types'
+import type { Media, VideoClip } from '../model/types'
+import { mediaStyle } from './media'
 import { dataUrlNaarBlobUrl, youtubeSpeler } from '../model/video'
 
 /**
@@ -141,7 +142,18 @@ export function VideoSpeler({ clip, titel, inBeeld }: { clip: VideoClip; titel: 
  * Op een telefoon is een speler in een kaart klein; daarom staat er een link
  * naast om hem op YouTube zelf te openen.
  */
-export function YouTubeSpeler({ id, titel, inBeeld }: { id: string; titel: string; inBeeld: boolean }) {
+export function YouTubeSpeler({
+  id,
+  titel,
+  inBeeld,
+  omslag,
+}: {
+  id: string
+  titel: string
+  inBeeld: boolean
+  /** Eigen omslagfoto; staat op de kaart tot er geklikt wordt. */
+  omslag?: Media | null
+}) {
   const [aan, setAan] = useState(false)
   useEffect(() => {
     if (!inBeeld) setAan(false)
@@ -161,11 +173,17 @@ export function YouTubeSpeler({ id, titel, inBeeld }: { id: string; titel: strin
             referrerPolicy="strict-origin-when-cross-origin"
           />
         ) : (
-          <button type="button" className="pc-vidknop pc-ytfacade" onClick={() => setAan(true)} aria-label={`Speel af: ${titel}`}>
+          <button
+            type="button"
+            className={`pc-vidknop pc-ytfacade ${omslag ? 'heeft-omslag' : ''}`}
+            onClick={() => setAan(true)}
+            aria-label={`Speel af: ${titel}`}
+          >
+            {omslag && <img className="pc-ytomslag" src={omslag.src} alt="" draggable={false} style={mediaStyle(omslag, 'cover')} />}
             <span className="pc-vidicoon" aria-hidden="true">
               <SpeelIcoon />
             </span>
-            <span className="pc-ytlabel">Afspelen via YouTube</span>
+            {!omslag && <span className="pc-ytlabel">Afspelen via YouTube</span>}
           </button>
         )}
       </div>
