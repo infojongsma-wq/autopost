@@ -5,6 +5,10 @@ import { OOST_BLAUW, OOST_CREME, OOST_DONKERBLAUW, OOST_LICHTBLAUW, isLicht, men
 /** De huisstijl staat niet meer dan drie accentkleuren in één grafiek toe. */
 export const MAX_REEKSEN = 3
 
+/** Een cirkeldiagram met meer delen dan dit is niet meer te onderscheiden;
+ *  zo veel kleuren heeft de huisstijl ook niet. */
+export const MAX_TAARTDELEN = 8
+
 /** Meer labels dan dit wordt onleesbaar, ook als lijn. */
 export const MAX_LABELS = 200
 
@@ -29,8 +33,28 @@ export function nieuweReeks(naam: string, aantal: number): ChartSeries {
   }
 }
 
+/** Is dit een cirkeldiagram of een donut? Die laten één reeks zien. */
+export function isTaart(soort: ChartKind): boolean {
+  return soort === 'cirkel' || soort === 'donut'
+}
+
+/**
+ * De delen van een cirkeldiagram: elk label met een getal boven nul, uit de
+ * eerste reeks, met hun aandeel in het geheel. Nul, een negatief getal en
+ * 'geen gegeven' hebben geen taartpunt.
+ */
+export function taartDelen(chart: ChartData): { i: number; w: number; aandeel: number }[] {
+  const waarden = chart.reeksen[0]?.waarden ?? []
+  const delen = chart.labels
+    .map((_, i) => ({ i, w: waarden[i] ?? null }))
+    .filter((d): d is { i: number; w: number } => d.w !== null && d.w > 0)
+  const totaal = delen.reduce((som, d) => som + d.w, 0)
+  return delen.map((d) => ({ ...d, aandeel: totaal > 0 ? d.w / totaal : 0 }))
+}
+
 /** Zijn er cijfers om te tekenen? */
 export function heeftCijfers(chart: ChartData): boolean {
+  if (isTaart(chart.soort)) return taartDelen(chart).length > 0
   return chart.reeksen.some((r) => r.waarden.some((w) => w !== null))
 }
 
@@ -315,11 +339,32 @@ export function bereik(chart: ChartData): { min: number; max: number } {
  * De ondergrens is 2,5:1 en niet de 3:1 van WCAG: de huisstijl schrijft geel
  * op Oost Blauw voor (2,7:1), en de getallen staan er in tekstkleur bij.
  */
-export function reeksKleuren(reeksen: ChartSeries[], achtergrond: string, accent: string): string[] {
+function kandidaatKleuren(achtergrond: string, accent: string): string[] {
   const kandidaten = isLicht(achtergrond)
     ? [accent, OOST_DONKERBLAUW, '#FF4242', '#8F00FF', OOST_BLAUW, '#FF6813', '#ABBF3D', '#FFAF16']
     : [accent, '#FFAF16', OOST_CREME, OOST_DONKERBLAUW, OOST_LICHTBLAUW, '#ABBF3D', '#FF4242', '#8F00FF', '#FF6813', OOST_BLAUW]
-  const genoeg = kandidaten.filter((k) => contrastRatio(k, achtergrond) >= 2.5)
+  return kandidaten.filter((k) => contrastRatio(k, achtergrond) >= 2.5)
+}
+
+/**
+ * De kleuren van de delen van een cirkeldiagram, in volgorde: het accent van
+ * de tijdlijn eerst, dan de rest van de rij uit `reeksKleuren`. Naast elkaar
+ * liggende delen verschillen zo altijd; bij meer delen dan kleuren begint de
+ * rij opnieuw (de editor waarschuwt vanaf MAX_TAARTDELEN).
+ */
+export function taartKleuren(aantal: number, achtergrond: string, accent: string): string[] {
+  const rij = kandidaatKleuren(achtergrond, accent)
+  const bron = rij.length > 0 ? rij : [accent]
+  // Is de rij op, dan komen dezelfde kleuren terug in een tint richting de
+  // achtergrond, zodat het laatste deel niet dezelfde kleur heeft als het eerste.
+  return Array.from({ length: aantal }, (_, i) => {
+    const kleur = bron[i % bron.length]
+    return i < bron.length ? kleur : meng(kleur, achtergrond, 0.45)
+  })
+}
+
+export function reeksKleuren(reeksen: ChartSeries[], achtergrond: string, accent: string): string[] {
+  const genoeg = kandidaatKleuren(achtergrond, accent)
   const gebruikt = new Set(
     reeksen.filter((r) => r.kleur).map((r) => (r.kleur as string).toLowerCase()),
   )
@@ -352,6 +397,8 @@ export function chartKindLabel(soort: ChartKind): string {
     case 'kolom': return 'Kolommen'
     case 'staaf': return 'Staven'
     case 'lijn': return 'Lijn'
+    case 'cirkel': return 'Cirkel'
+    case 'donut': return 'Donut'
   }
 }
 
@@ -400,7 +447,8 @@ export function normaliseChart(raw: unknown): ChartData {
       }
     })
 
-  const soort: ChartKind = c.soort === 'staaf' || c.soort === 'lijn' ? c.soort : 'kolom'
+  const soort: ChartKind =
+    c.soort === 'staaf' || c.soort === 'lijn' || c.soort === 'cirkel' || c.soort === 'donut' ? c.soort : 'kolom'
   const uitgelicht =
     typeof c.uitgelicht === 'number' && Number.isInteger(c.uitgelicht) && c.uitgelicht >= 0 && c.uitgelicht < aantal
       ? c.uitgelicht

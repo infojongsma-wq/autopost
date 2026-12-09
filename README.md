@@ -21,8 +21,12 @@ publiceren.
 - **Tien soorten kaarten** — titelkaart, beeld met tekst, alleen beeld, alleen
   tekst, citaat, graphic, grafiek, HTML-graphic, video en vergelijken. Om te wisselen zonder je
   werk kwijt te raken.
-- **Grafiek uit cijfers** — kolommen, liggende staven of een lijn, met
-  hooguit drie reeksen. Cijfers typ je in een kleine tabel of plak je
+- **Grafiek uit cijfers** — kolommen, liggende staven, een lijn, een
+  cirkeldiagram of een donut, met hooguit drie reeksen (een cirkel of donut
+  laat één reeks zien: de delen van een geheel, met de klok mee vanaf
+  boven; legenda ernaast of eronder, bij de donut het totaal in het gat, en een
+  deel kan worden uitgelicht; de kleuren komen uit de huisstijl; meer dan acht
+  delen geeft een waarschuwing). Cijfers typ je in een kleine tabel of plak je
   rechtstreeks uit Excel of Google Sheets (Nederlandse en Engelse notatie). De
   speler tekent de grafiek zelf in SVG, volgens de grafiekregels van de
   huisstijl: vlakke kleuren, alleen een as links en onder, staven vanaf nul, de

@@ -67,11 +67,23 @@ export function HulpInhoud() {
         </p>
         <p>
           Kies bij <em>Soort kaart</em> voor <strong>Grafiek</strong> en dan
-          kolommen (voor jaren of maanden), staven (voor namen, zoals gemeenten)
-          of een lijn (voor een verloop). Heb je de cijfers in Excel of Google
+          kolommen (voor jaren of maanden), staven (voor namen, zoals gemeenten),
+          een lijn (voor een verloop), een <strong>cirkel</strong> of een{' '}
+          <strong>donut</strong> (voor de delen van een geheel, zoals een
+          verkiezingsuitslag). Heb je de cijfers in Excel of Google
           Sheets? Selecteer de cellen, kopieer, klik in de tabel en plak: de
           eerste kolom wordt de labels, de eerste rij de namen van de reeksen.
           Hooguit drie reeksen per grafiek, zoals de huisstijl voorschrijft.
+        </p>
+        <p>
+          Een cirkel of donut gebruikt één kolom met cijfers: elk label is een
+          deel, met zijn aandeel in het geheel erbij. Het eerste deel begint
+          bovenaan; de delen lopen met de klok mee, in de volgorde van de tabel.
+          Een getal van nul of lager krijgt geen deel. Meer dan acht delen zijn
+          lastig te onderscheiden: vat de kleinste samen onder ‘Overig’. Bij een
+          donut staat het totaal in het gat; wijs je een deel aan, dan staat
+          daar dat deel. De kleuren kiest de editor zelf, passend bij de
+          achtergrond; met <em>Uitlichten</em> krijgt één deel de volle kleur.
         </p>
         <p>
           Vul altijd de <strong>bron</strong> in; die komt rechtsonder als

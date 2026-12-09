@@ -7,9 +7,13 @@ import {
   formatGetal,
   gedempt,
   heeftCijfers,
+  isTaart,
   mooieSchaal,
   reeksKleuren,
+  taartDelen,
+  taartKleuren,
 } from '../model/chart'
+import { contrastRatio } from '../model/contrast'
 import { rgba } from '../model/palette'
 
 interface Props {
@@ -97,8 +101,8 @@ function categorieLabels(
 
 interface Tekening {
   inhoud: ReactNode
-  /** Welk label hoort bij deze plek in het vak? */
-  indexBij: (x: number, y: number) => number
+  /** Welk label hoort bij deze plek in het vak? null = geen. */
+  indexBij: (x: number, y: number) => number | null
   /** Waar de uitleg bij label i moet staan, en aan welke kant. */
   anker: (i: number) => { x: number; y: number; kant: 'boven' | 'onder' | 'rechts' | 'links' }
 }
@@ -120,7 +124,10 @@ interface Tekening {
  * rechts op het toetsenbord laten bij elk label de precieze waarden zien. Voor
  * schermlezers staan alle cijfers ook in een verborgen tabel.
  */
-export function Grafiek({ chart, theme }: Props) {
+export function Grafiek({ chart: invoer, theme }: Props) {
+  // Een cirkeldiagram laat één reeks zien: de eerste. Verder niets in deze
+  // component hoeft dat te weten.
+  const chart = isTaart(invoer.soort) && invoer.reeksen.length > 1 ? { ...invoer, reeksen: invoer.reeksen.slice(0, 1) } : invoer
   const vakRef = useRef<HTMLDivElement>(null)
   const uitlegRef = useRef<HTMLDivElement>(null)
   const [maat, setMaat] = useState<{ b: number; h: number } | null>(null)
@@ -167,6 +174,8 @@ export function Grafiek({ chart, theme }: Props) {
           kleuren,
           kort,
           opAs: (v, stap) => formatGetal(v, chart.eenheid, decimalenVanStap(stap), kortOpAs),
+          voluit,
+          decimalen,
           uitlichten,
           actief: index,
           eenheidKop: !kortOpAs && chart.eenheid.trim() !== '' ? chart.eenheid.trim() : null,
@@ -346,6 +355,9 @@ interface Opties {
   /** Een eenheid die niet bij elk getal past ('mm', 'inwoners'), komt één
    *  keer boven de as. */
   eenheidKop: string | null
+  /** Een getal met zijn eenheid erbij, zoals in de uitleg. */
+  voluit: (v: number) => string
+  decimalen: number
 }
 
 function teken(chart: ChartData, b: number, h: number, o: Opties): Tekening {
@@ -354,6 +366,10 @@ function teken(chart: ChartData, b: number, h: number, o: Opties): Tekening {
       return tekenStaven(chart, b, h, o)
     case 'lijn':
       return tekenLijn(chart, b, h, o)
+    case 'cirkel':
+      return tekenTaart(chart, b, h, o, false)
+    case 'donut':
+      return tekenTaart(chart, b, h, o, true)
     case 'kolom':
     default:
       return tekenKolommen(chart, b, h, o)
@@ -873,6 +889,258 @@ function tekenLijn(chart: ChartData, b: number, h: number, o: Opties): Tekening 
         if (w !== null) top = Math.min(top, y(w))
       }
       return top < h * 0.32 ? { x: x(i), y: top, kant: 'onder' } : { x: x(i), y: top, kant: 'boven' }
+    },
+  }
+}
+
+const TWEE_PI = Math.PI * 2
+
+/** Eén taartpunt (of ring-stuk) als pad. Een heel rond punt wordt net iets
+ *  korter dan een volle cirkel getekend: een boog van begin tot einde op
+ *  dezelfde plek tekent anders niets. */
+function deelPad(cx: number, cy: number, R: number, r: number, a0: number, hoek: number): string {
+  const veeg = Math.min(hoek, TWEE_PI - 1e-4)
+  const a1 = a0 + veeg
+  const groot = veeg > Math.PI ? 1 : 0
+  const p = (rad: number, a: number) => `${(cx + rad * Math.cos(a)).toFixed(2)},${(cy + rad * Math.sin(a)).toFixed(2)}`
+  if (r <= 0) return `M${cx},${cy}L${p(R, a0)}A${R},${R} 0 ${groot} 1 ${p(R, a1)}Z`
+  return `M${p(R, a0)}A${R},${R} 0 ${groot} 1 ${p(R, a1)}L${p(r, a1)}A${r},${r} 0 ${groot} 0 ${p(r, a0)}Z`
+}
+
+/** Een hele cirkel of een hele ring, voor één enkel deel. */
+function ringPad(cx: number, cy: number, R: number, r: number): string {
+  const rond = (rad: number) =>
+    `M${cx - rad},${cy}a${rad},${rad} 0 1,0 ${2 * rad},0a${rad},${rad} 0 1,0 ${-2 * rad},0Z`
+  return r > 0 ? rond(R) + rond(r) : rond(R)
+}
+
+/**
+ * Cirkeldiagram en donut: de delen van een geheel, met rechts of onder een
+ * legenda met de namen en getallen.
+ *
+ * Het eerste deel begint bovenaan en de delen lopen met de klok mee, in de
+ * volgorde van de tabel. Een deel van minder dan zes procent krijgt geen
+ * getal op zichzelf: dat staat dan in de legenda en in de uitleg. Bij de
+ * donut staat het totaal in het gat; wijs je een deel aan, dan staat daar dat
+ * deel.
+ */
+function tekenTaart(chart: ChartData, b: number, h: number, o: Opties, donut: boolean): Tekening {
+  const fs = korps(b)
+  const fsW = fs * 0.95
+  const as = kleurenVanAs(o.theme)
+  const delen = taartDelen(chart)
+  const k = delen.length
+  const kleuren = taartKleuren(k, o.theme.background, o.theme.accent)
+  const demp = gedempt(o.theme.text, o.theme.background)
+  const eenheidIsProcent = chart.eenheid.trim() === '%'
+  const toon = chart.toonWaarden
+
+  const kleurVan = (idx: number) =>
+    o.uitlichten === null ? kleuren[idx] : delen[idx].i === o.uitlichten ? o.kleuren[0] : demp
+  const labelVan = (i: number) => chart.labels[i] || `Waarde ${i + 1}`
+  const aandeelTekst = (aandeel: number) => formatGetal(aandeel * 100, '%', aandeel < 0.1 ? 1 : 0)
+  const deelTekst = (d: { w: number; aandeel: number }) => (eenheidIsProcent ? o.kort(d.w) : aandeelTekst(d.aandeel))
+  const legendaWaarde = (d: { w: number }) => (toon && !eenheidIsProcent ? o.voluit(d.w) : '')
+
+  // De legenda: een rij per deel. Breed scherm: rechts naast de cirkel;
+  // smal of hoog: eronder, desgewenst in twee kolommen.
+  const rij = fs * 1.8
+  const zwaai = fs * 0.8
+  const labelB = Math.max(0, ...delen.map((d) => breedte(labelVan(d.i), fs)))
+  const waardeB = Math.max(0, ...delen.map((d) => breedte(legendaWaarde(d), fs)))
+  const kolomB = zwaai + fs * 0.6 + labelB + (waardeB > 0 ? fs * 1.2 + waardeB : 0)
+  const zij = b >= 440 && b >= h * 1.05
+
+  let cx: number
+  let cy: number
+  let D: number
+  let lx = 0
+  let ly = 0
+  let kolommen = 1
+  let kolomBreedte = kolomB
+  if (zij) {
+    kolomBreedte = Math.min(kolomB, b * 0.46)
+    const gebied = b - kolomBreedte - fs * 2
+    D = Math.max(60, Math.min(gebied, h))
+    cx = Math.max(D / 2, gebied / 2)
+    cy = h / 2
+    lx = Math.min(b - kolomBreedte, cx + D / 2 + fs * 2)
+    ly = Math.max(0, (h - k * rij) / 2)
+  } else {
+    kolommen = b >= 380 && k > 3 ? 2 : 1
+    const legendaH = Math.ceil(k / kolommen) * rij
+    D = Math.max(90, Math.min(b, h - legendaH - fs))
+    cx = b / 2
+    cy = D / 2
+    kolomBreedte = Math.min(kolomB, b / kolommen - fs)
+    lx = Math.max(0, (b - (kolomBreedte * kolommen + fs * (kolommen - 1))) / 2)
+    ly = D + fs
+  }
+  const R = Math.max(10, D / 2 - 7)
+  const r = donut ? R * 0.6 : 0
+
+  // Waar elk deel begint: bovenaan, met de klok mee.
+  const begin: number[] = []
+  let a = -Math.PI / 2
+  for (const d of delen) {
+    begin.push(a)
+    a += d.aandeel * TWEE_PI
+  }
+  const plekVan = (i: number) => delen.findIndex((d) => d.i === i)
+  const rijPlek = (idx: number) => {
+    const kol = kolommen === 1 ? 0 : Math.floor(idx / Math.ceil(k / kolommen))
+    const regel = kolommen === 1 ? idx : idx % Math.ceil(k / kolommen)
+    return { x: lx + kol * (kolomBreedte + fs), y: ly + regel * rij }
+  }
+
+  const actiefIdx = o.actief !== null ? plekVan(o.actief) : -1
+  const kiesTekstKleur = (vlak: string) =>
+    contrastRatio(o.theme.background, vlak) >= contrastRatio(o.theme.text, vlak) ? o.theme.background : o.theme.text
+
+  const midden = (idx: number) => begin[idx] + (delen[idx].aandeel * TWEE_PI) / 2
+
+  const hartLabel = (() => {
+    if (!donut || r < fs * 2.6) return null
+    const d = actiefIdx >= 0 ? delen[actiefIdx] : null
+    if (!d && !toon) return null
+    const kop = d ? inkorten(labelVan(d.i), r * 1.6, fs) : 'Totaal'
+    const som = delen.reduce((t, x) => t + x.w, 0)
+    const waarde = d ? o.voluit(d.w) : o.voluit(som)
+    const fsC = klem(r * 0.28, fs, fs * 1.9)
+    return { kop, waarde, fsC }
+  })()
+
+  const inhoud = (
+    <>
+      {k === 1 ? (
+        <path
+          className="gf-taart"
+          style={{ ['--i' as string]: 0 }}
+          d={ringPad(cx, cy, R, r)}
+          fillRule="evenodd"
+          fill={kleurVan(0)}
+        />
+      ) : (
+        delen.map((d, idx) => {
+          const hoek = d.aandeel * TWEE_PI
+          const m = midden(idx)
+          const uit = idx === actiefIdx ? 5 : 0
+          return (
+            <g key={d.i} transform={uit ? `translate(${(Math.cos(m) * uit).toFixed(2)} ${(Math.sin(m) * uit).toFixed(2)})` : undefined}>
+              <path
+                className="gf-taart"
+                style={{ ['--i' as string]: idx }}
+                d={deelPad(cx, cy, R, r, begin[idx], hoek)}
+                fill={kleurVan(idx)}
+                stroke={o.theme.background}
+                strokeWidth={2}
+                strokeLinejoin="round"
+              />
+            </g>
+          )
+        })
+      )}
+      {toon &&
+        delen.map((d, idx) => {
+          const tekst = deelTekst(d)
+          const hoek = d.aandeel * TWEE_PI
+          const straal = donut ? (R + r) / 2 : R * 0.66
+          const dikte = donut ? R - r : R
+          const boog = straal * hoek
+          if (k === 1 || d.aandeel < 0.06 || boog < breedte(tekst, fsW) + 6 || dikte < fsW * 1.5) return null
+          const m = midden(idx)
+          const uit = idx === actiefIdx ? 5 : 0
+          const x = cx + (straal + uit) * Math.cos(m)
+          const y = cy + (straal + uit) * Math.sin(m)
+          return (
+            <text
+              key={`t${d.i}`}
+              className="gf-waarde"
+              style={{ ['--i' as string]: idx }}
+              x={x}
+              y={y}
+              dy="0.34em"
+              textAnchor="middle"
+              fontSize={fsW}
+              fontWeight={600}
+              fill={kiesTekstKleur(kleurVan(idx))}
+            >
+              {tekst}
+            </text>
+          )
+        })}
+      {k === 1 && toon && !donut && (
+        <text x={cx} y={cy} dy="0.34em" textAnchor="middle" fontSize={fsW} fontWeight={600} fill={kiesTekstKleur(kleurVan(0))} className="gf-waarde">
+          {deelTekst(delen[0])}
+        </text>
+      )}
+      {hartLabel && (
+        <g aria-hidden="true">
+          <text x={cx} y={cy} dy="-0.35em" textAnchor="middle" fontSize={hartLabel.fsC * 0.62} fill={as.label}>
+            {hartLabel.kop}
+          </text>
+          <text x={cx} y={cy} dy="0.95em" textAnchor="middle" fontSize={hartLabel.fsC} fontWeight={700} fill={o.theme.text}>
+            {hartLabel.waarde}
+          </text>
+        </g>
+      )}
+      {delen.map((d, idx) => {
+        const p = rijPlek(idx)
+        const actief = idx === actiefIdx
+        const nadruk = actief || d.i === o.uitlichten
+        const kolom = kolomBreedte
+        const label = inkorten(labelVan(d.i), Math.max(fs * 3, kolom - zwaai - fs * 0.6 - (waardeB > 0 ? waardeB + fs * 1.2 : 0)) + 2, fs)
+        return (
+          <g key={`g${d.i}`}>
+            {actief && <rect x={p.x - 6} y={p.y} width={kolom + 12} height={rij} rx={4} fill={as.band} />}
+            <rect x={p.x} y={p.y + (rij - zwaai) / 2} width={zwaai} height={zwaai} rx={2} fill={kleurVan(idx)} />
+            <text
+              x={p.x + zwaai + fs * 0.6}
+              y={p.y + rij / 2}
+              dy="0.34em"
+              fontSize={fs}
+              fontWeight={nadruk ? 600 : undefined}
+              fill={nadruk ? o.theme.text : as.label}
+            >
+              {label}
+            </text>
+            {waardeB > 0 && (
+              <text x={p.x + kolom} y={p.y + rij / 2} dy="0.34em" textAnchor="end" fontSize={fs} fontWeight={600} fill={o.theme.text}>
+                {legendaWaarde(d)}
+              </text>
+            )}
+          </g>
+        )
+      })}
+    </>
+  )
+
+  return {
+    inhoud,
+    indexBij: (px, py) => {
+      for (let idx = 0; idx < k; idx++) {
+        const p = rijPlek(idx)
+        if (px >= p.x - 6 && px <= p.x + kolomBreedte + 6 && py >= p.y && py <= p.y + rij) return delen[idx].i
+      }
+      const dx = px - cx
+      const dy = py - cy
+      const afstand = Math.hypot(dx, dy)
+      if (afstand > R + 6 || afstand < r) return null
+      const hoek = (Math.atan2(dy, dx) + Math.PI / 2 + TWEE_PI) % TWEE_PI
+      let som = 0
+      for (let idx = 0; idx < k; idx++) {
+        som += delen[idx].aandeel * TWEE_PI
+        if (hoek <= som + 1e-9) return delen[idx].i
+      }
+      return k > 0 ? delen[k - 1].i : null
+    },
+    anker: (i) => {
+      const idx = plekVan(i)
+      if (idx < 0) return { x: cx, y: cy, kant: 'boven' }
+      const m = midden(idx)
+      const straal = donut ? (R + r) / 2 : R * 0.8
+      const y = cy + straal * Math.sin(m)
+      return { x: cx + straal * Math.cos(m), y, kant: y < h * 0.32 ? 'onder' : 'boven' }
     },
   }
 }

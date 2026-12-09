@@ -4,6 +4,9 @@ import {
   MAX_LABELS,
   MAX_REEKSEN,
   chartKindLabel,
+  isTaart,
+  MAX_TAARTDELEN,
+  taartDelen,
   leesGetal,
   leesTabel,
   nieuweReeks,
@@ -22,6 +25,8 @@ const SOORTEN: { value: ChartKind; label: string; title: string }[] = [
   { value: 'kolom', label: chartKindLabel('kolom'), title: 'Staande staven: voor jaren, maanden, een korte reeks' },
   { value: 'staaf', label: chartKindLabel('staaf'), title: 'Liggende staven: voor namen, zoals gemeenten' },
   { value: 'lijn', label: chartKindLabel('lijn'), title: 'Een lijn: voor een verloop over veel momenten' },
+  { value: 'cirkel', label: chartKindLabel('cirkel'), title: 'Een cirkeldiagram: de delen van een geheel' },
+  { value: 'donut', label: chartKindLabel('donut'), title: 'Een donut: een cirkeldiagram met het totaal in het gat' },
 ]
 
 /** De kleuren voor een reeks: de zes accenten plus de lichte en donkere
@@ -48,6 +53,7 @@ export function ChartForm({ chart, onChange }: Props) {
   const [plakMelding, setPlakMelding] = useState<string | null>(null)
   const n = chart.labels.length
   const m = chart.reeksen.length
+  const taart = isTaart(chart.soort)
 
   useLayoutEffect(() => {
     const doel = focusNa.current
@@ -321,6 +327,7 @@ export function ChartForm({ chart, onChange }: Props) {
           <button type="button" className="btn btn-quiet" onClick={rijErbij} disabled={n >= MAX_LABELS}>
             + Rij
           </button>
+          {!taart && (
           <button
             type="button"
             className="btn btn-quiet"
@@ -330,12 +337,30 @@ export function ChartForm({ chart, onChange }: Props) {
           >
             + Reeks
           </button>
-          {chart.soort === 'staaf' && n > 2 && (
+          )}
+          {(chart.soort === 'staaf' || taart) && n > 2 && (
             <button type="button" className="btn btn-quiet" onClick={sorteer}>
               Sorteer van groot naar klein
             </button>
           )}
         </div>
+        {taart && (
+          <p className="msg msg-info">
+            Een {chart.soort === 'donut' ? 'donut' : 'cirkeldiagram'} laat de delen van een geheel zien, uit de
+            eerste kolom met cijfers.{m > 1 ? ' De andere kolommen worden niet getoond; ze blijven bewaard als je weer een andere soort kiest.' : ''}
+          </p>
+        )}
+        {taart && (chart.reeksen[0]?.waarden ?? []).some((w) => w !== null && w <= 0) && (
+          <p className="msg msg-warn" role="alert">
+            Een getal van nul of lager krijgt geen taartpunt.
+          </p>
+        )}
+        {taart && taartDelen(chart).length > MAX_TAARTDELEN && (
+          <p className="msg msg-warn" role="alert">
+            Meer dan {MAX_TAARTDELEN} delen zijn in een cirkel moeilijk te onderscheiden. Vat de kleinste samen
+            onder ‘Overig’, of kies staven.
+          </p>
+        )}
         {plakMelding && (
           <p className="msg msg-info" role="status" tabIndex={-1} ref={meldingRef}>
             {plakMelding}
@@ -362,18 +387,26 @@ export function ChartForm({ chart, onChange }: Props) {
       </div>
 
       <Toggle
-        label={chart.soort === 'lijn' ? 'Getal bij het laatste punt' : 'Getallen bij de staven'}
+        label={
+          chart.soort === 'lijn'
+            ? 'Getal bij het laatste punt'
+            : taart
+              ? 'Getallen bij de delen'
+              : 'Getallen bij de staven'
+        }
         checked={chart.toonWaarden}
         onChange={(v) => zet({ toonWaarden: v })}
       />
 
-      {m === 1 && n > 1 && (
+      {(m === 1 || taart) && n > 1 && (
         <Field
           label="Uitlichten"
           hint={
             chart.soort === 'lijn'
               ? 'Dit punt krijgt een stip en zijn getal.'
-              : 'Deze staaf in de volle kleur, de rest gedempt. Zo zie je meteen waar het om gaat.'
+              : taart
+                ? 'Dit deel in de volle kleur, de rest gedempt. Zo zie je meteen waar het om gaat.'
+                : 'Deze staaf in de volle kleur, de rest gedempt. Zo zie je meteen waar het om gaat.'
           }
         >
           <select
@@ -391,7 +424,13 @@ export function ChartForm({ chart, onChange }: Props) {
         </Field>
       )}
 
-      {chart.reeksen.map((r, j) => (
+      {taart && (
+        <p className="settings-note">
+          De delen krijgen vanzelf de kleuren van de huisstijl, passend bij de achtergrond van de tijdlijn.
+        </p>
+      )}
+
+      {(taart ? [] : chart.reeksen).map((r, j) => (
         <Field
           key={r.id}
           group

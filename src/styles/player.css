@@ -1511,6 +1511,17 @@
     opacity: 1;
     transition: opacity 0.35s ease calc(0.55s + min(var(--i, 0), 24) * 0.03s);
   }
+
+  /* De delen van een cirkeldiagram komen na elkaar in beeld, met de klok mee. */
+  .vp-slide .gf-taart,
+  .hp-slide .gf-taart {
+    opacity: 0;
+  }
+  .vp-slide.is-visible .pc-chart .gf-taart,
+  .hp-slide.is-actief .pc-chart .gf-taart {
+    opacity: 1;
+    transition: opacity 0.4s ease calc(0.1s + min(var(--i, 0), 12) * 0.07s);
+  }
 }
 
 

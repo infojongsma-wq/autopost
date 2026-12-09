@@ -177,7 +177,10 @@ export function meng(a: string, b: string, deel: number): string {
   const y = hexNaarRgb(b)
   const k = Math.min(1, Math.max(0, deel))
   const kanaal = (p: number, q: number) => Math.round(p * k + q * (1 - k))
-  return `rgb(${kanaal(x.r, y.r)}, ${kanaal(x.g, y.g)}, ${kanaal(x.b, y.b)})`
+  // Als hex, niet als rgb(): de contrastberekening leest alleen hex, en een
+  // gemengde kleur wordt daar ook voor gebruikt.
+  const hex = (n: number) => n.toString(16).padStart(2, '0')
+  return `#${hex(kanaal(x.r, y.r))}${hex(kanaal(x.g, y.g))}${hex(kanaal(x.b, y.b))}`
 }
 
 /**

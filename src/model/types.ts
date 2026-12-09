@@ -168,6 +168,10 @@ export type ChartKind =
   | 'staaf'
   /** Een lijn: voor een verloop over veel momenten. */
   | 'lijn'
+  /** Een cirkeldiagram: de delen van een geheel. Eén reeks. */
+  | 'cirkel'
+  /** Een donut: een cirkeldiagram met een gat, waarin het totaal staat. */
+  | 'donut'
 
 /** Eén reeks cijfers in een grafiek: één kolom in de tabel. */
 export interface ChartSeries {
