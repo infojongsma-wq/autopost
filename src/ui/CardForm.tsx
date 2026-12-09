@@ -372,7 +372,7 @@ export function CardForm({ card, eigenVolgorde = false, datumStandaard = true, o
             </Field>
           ) : (
             <Field group label="Videobestand">
-              <VideoVeld video={card.video} onChange={(video) => onChange({ video })} />
+              <VideoVeld video={card.video} onChange={(video, label) => onChange({ video }, label)} />
             </Field>
           )}
           <Field

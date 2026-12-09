@@ -895,7 +895,7 @@
    opvulvak van dit element — met padding zou het kader de marge negeren. */
 .pc-quotearea {
   position: absolute;
-  inset: var(--rand-boven) var(--rand-rechts) var(--rand-onder) var(--rand-links);
+  inset: var(--rand-boven) var(--rand-rechts) calc(var(--rand-onder) + var(--extra-onder, 0px)) var(--rand-links);
 }
 .pc-quotearea .pc-quotepanel {
   position: absolute;
@@ -905,7 +905,7 @@
 /* Citaat en foto naast elkaar op een gekleurd vlak. */
 .pc-quoteduo {
   position: absolute;
-  inset: var(--rand-boven) var(--rand-rechts) var(--rand-onder) var(--rand-links);
+  inset: var(--rand-boven) var(--rand-rechts) calc(var(--rand-onder) + var(--extra-onder, 0px)) var(--rand-links);
   display: flex;
   gap: clamp(12px, 2.2cqi, 28px);
 }
@@ -1769,6 +1769,9 @@
 .ax-nummer.is-klein {
   width: 8px;
   height: 8px;
+  /* Het vak blijft even breed als een genummerde stip, zodat het middelpunt
+     op de lijn blijft liggen. */
+  margin: 7px;
 }
 .ax-stop.is-active .ax-nummer {
   transform: scale(1.18);
@@ -2049,4 +2052,15 @@
    meer afstand tot die knop. */
 .pc-slot > .pc-videokaart {
   padding-bottom: 72px;
+}
+
+/* Zweeft een citaat in een eigen vlak, dan telt de opvulling niet mee; daar
+   houdt het vlak zelf ruimte voor de linkknop vrij. */
+.pc-slot > .pc-quote {
+  --extra-onder: 54px;
+}
+/* De grote afspeelknop vult het hele videovak, dat knipt: de focusring moet
+   binnen het vak vallen. */
+.vp .pc-vidknop:focus-visible {
+  outline-offset: -4px;
 }

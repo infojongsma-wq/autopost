@@ -30,6 +30,12 @@ export function VideoSpeler({ clip, titel, inBeeld }: { clip: VideoClip; titel: 
   const [staat, setStaat] = useState<'klaar' | 'speelt' | 'pauze' | 'einde'>('klaar')
   const [geluid, setGeluid] = useState(false)
 
+  // Een andere video in dezelfde kaart (Vervang…): de oude bron laten gaan.
+  useEffect(() => {
+    setBron(null)
+    setStaat('klaar')
+  }, [clip.src])
+
   // Pas klaarzetten als de kaart in beeld komt: een tijdlijn met meerdere
   // video's laadt anders ze allemaal bij het openen.
   useEffect(() => {
@@ -107,7 +113,6 @@ export function VideoSpeler({ clip, titel, inBeeld }: { clip: VideoClip; titel: 
         className={`pc-vidknop ${speelt ? 'is-speelt' : ''}`}
         onClick={tik}
         aria-label={label}
-        aria-pressed={speelt}
       >
         <span className="pc-vidicoon" aria-hidden="true">
           {staat === 'einde' ? <HerhaalIcoon /> : speelt ? <PauzeIcoon /> : <SpeelIcoon />}
@@ -118,7 +123,6 @@ export function VideoSpeler({ clip, titel, inBeeld }: { clip: VideoClip; titel: 
         className="pc-vidgeluid"
         onClick={() => setGeluid((g) => !g)}
         aria-label={geluid ? 'Zet het geluid uit' : 'Zet het geluid aan'}
-        aria-pressed={geluid}
       >
         <LuidsprekerIcoon aan={geluid} />
       </button>

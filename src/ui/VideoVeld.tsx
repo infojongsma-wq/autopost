@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { MAX_VIDEO_SECONDEN, type VideoClip } from '../model/types'
 import { MAX_VIDEO_BYTES, leesVideo, youtubeId } from '../model/video'
 import { TextInput } from './controls'
@@ -16,7 +16,7 @@ export function VideoVeld({
   onChange,
 }: {
   video: VideoClip | null
-  onChange: (video: VideoClip | null) => void
+  onChange: (video: VideoClip | null, label?: string) => void
 }) {
   const invoer = useRef<HTMLInputElement>(null)
   const [fout, setFout] = useState<string | null>(null)
@@ -28,7 +28,9 @@ export function VideoVeld({
     setFout(null)
     setBezig(true)
     try {
-      onChange(await leesVideo(bestand))
+      const nieuw = await leesVideo(bestand)
+      // De beschrijving hoort bij de plek, niet bij het bestand: bij vervangen blijft hij staan.
+      onChange(video?.alt ? { ...nieuw, alt: video.alt } : nieuw)
     } catch (e) {
       setFout(e instanceof Error ? e.message : 'Dit bestand kon niet gelezen worden.')
     } finally {
@@ -107,7 +109,7 @@ export function VideoVeld({
           <TextInput
             value={video.alt}
             placeholder="Een wolf loopt door het bos"
-            onChange={(alt) => onChange({ ...video, alt })}
+            onChange={(alt) => onChange({ ...video, alt }, 'videoalt')}
           />
         </label>
       )}
@@ -127,6 +129,10 @@ export function VideoVeld({
  */
 export function YouTubeVeld({ id, onChange }: { id: string; onChange: (id: string) => void }) {
   const [tekst, setTekst] = useState(id ? `https://youtu.be/${id}` : '')
+  // Na ongedaan maken of opnieuw doen volgt het veld de kaart weer.
+  useEffect(() => {
+    setTekst((huidig) => (youtubeId(huidig) === id ? huidig : id ? `https://youtu.be/${id}` : ''))
+  }, [id])
   const gevonden = youtubeId(tekst)
   const ongeldig = tekst.trim() !== '' && !gevonden
 
