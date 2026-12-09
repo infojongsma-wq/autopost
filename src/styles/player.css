@@ -1821,13 +1821,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 44px;
-  padding: 0 26px;
+  min-height: 38px;
+  padding: 0 22px;
   border-radius: var(--radius-pill);
   background: #1361ff;
   color: #fff;
   font-family: inherit;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.01em;
   line-height: 1;
