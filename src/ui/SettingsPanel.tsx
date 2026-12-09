@@ -1,4 +1,4 @@
-import type { AxisPosition, Settings, Theme, TimelineForm } from '../model/types'
+import type { AsLabel, AxisPosition, Settings, Theme, TimelineForm } from '../model/types'
 import {
   ACHTERGRONDEN,
   PRESETS,
@@ -35,6 +35,12 @@ const VORMEN: { value: TimelineForm; label: string; title: string; klaar: boolea
   { value: 'duo', label: 'Duo-cards', title: 'Nog niet gebouwd', klaar: false },
   { value: 'magazine', label: 'Magazine', title: 'Nog niet gebouwd', klaar: false },
   { value: 'headlines', label: 'Headlines', title: 'Nog niet gebouwd', klaar: false },
+]
+
+const AS_LABELS: { value: AsLabel; label: string; title: string }[] = [
+  { value: 'datum', label: 'Datum', title: 'Bij elk punt de datum' },
+  { value: 'geen', label: 'Alleen stippen', title: 'Alleen de stippen, zonder tekst' },
+  { value: 'nummer', label: 'Nummers', title: 'Bij elk punt het nummer: 1, 2, 3' },
 ]
 
 const ASSEN: { value: AxisPosition; label: string; title: string }[] = [
@@ -100,6 +106,21 @@ export function SettingsPanel({ settings, theme, onSettings, onTheme, onOrder }:
           />
         </Field>
 
+        {settings.axis !== 'hidden' && (
+          <Field
+            group
+            label="Wat staat bij de punten"
+            hint="De datums blijven de volgorde bepalen, ook als je ze hier niet toont. Wil je de tijdlijn helemaal weglaten, kies dan hierboven ‘Verborgen’."
+          >
+            <Segmented
+              label="Wat bij de punten van de tijdlijn staat"
+              value={settings.axisLabel}
+              onChange={(v) => onSettings({ axisLabel: v })}
+              options={AS_LABELS}
+            />
+          </Field>
+        )}
+
         <Field
           group
           label="Volgorde"
@@ -133,13 +154,19 @@ export function SettingsPanel({ settings, theme, onSettings, onTheme, onOrder }:
             onChange={(v) => onSettings({ showCounter: v })}
           />
           <Toggle
+            label="Datum boven de kop van elke kaart"
+            checked={settings.datumInKaart}
+            onChange={(v) => onSettings({ datumInKaart: v })}
+          />
+          <Toggle
             label="Duw-overgang"
             checked={settings.pushTransition}
             onChange={(v) => onSettings({ pushTransition: v })}
           />
         </div>
         <p className="settings-note">
-          De duw-overgang gaat vanzelf uit bij bezoekers die in hun systeem hebben
+          Een kaart kan de regel boven zijn kop zelf anders instellen, bijvoorbeeld met een
+          eigen woord als ‘Voetbal’. De duw-overgang gaat vanzelf uit bij bezoekers die in hun systeem hebben
           aangegeven zo min mogelijk beweging te willen zien.
         </p>
       </section>

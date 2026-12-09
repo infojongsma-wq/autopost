@@ -918,6 +918,7 @@ export function App() {
                   key={selected.id}
                   card={selected}
                   eigenVolgorde={doc.settings.order === 'manual'}
+                  datumStandaard={doc.settings.datumInKaart}
                   onChange={patchCard}
                 />
               ) : (

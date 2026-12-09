@@ -114,6 +114,58 @@ export function HulpInhoud() {
       </section>
 
       <section>
+        <h3>Video</h3>
+        <p>
+          Kies bij <em>Soort kaart</em> voor <strong>Video</strong>. Je kunt er een
+          kop en tekst bij zetten, en de video onder of naast de tekst plaatsen.
+        </p>
+        <ul>
+          <li>
+            <strong>Video (mp4)</strong>: hooguit 12 seconden en 8 MB. Is het
+            bestand te lang of te zwaar, dan zegt de editor dat meteen; knip hem
+            dan in bij het exporteren. De video speelt één keer en blijft op het
+            laatste beeld staan. Het geluid staat standaard uit; de lezer kan het
+            met het knopje aanzetten.
+          </li>
+          <li>
+            <strong>YouTube</strong>: plak de gewone link van de video. In de
+            tijdlijn staat een afspeelknop; pas als de lezer klikt, laadt YouTube.
+            Zo blijft de tijdlijn snel en wordt er niets geladen van mensen die de
+            video niet bekijken. De video speelt in de kaart zelf, zodat de lezer
+            in het verhaal blijft; onder de video staat ook een link om hem op
+            YouTube te openen. Werkt het afspelen in de voorvertoning niet (fout
+            153), probeer het dan in de gepubliceerde tijdlijn: YouTube weigert
+            soms bestanden die rechtstreeks van de computer geopend worden.
+          </li>
+        </ul>
+      </section>
+
+      <section>
+        <h3>Linkknop</h3>
+        <p>
+          Elke kaart kan een knop krijgen onder <em>Linkknop</em> in het
+          Inhoud-paneel. Vul het webadres in (bijvoorbeeld een artikel op
+          rtvoost.nl); de pagina opent in een nieuw tabblad. Standaard staat de
+          knop linksonder met de tekst ‘Lees meer’. Je kunt hem rechtsonder zetten
+          en de tekst veranderen. Laat het webadres leeg als je geen knop wilt.
+        </p>
+      </section>
+
+      <section>
+        <h3>De regel boven de kop en de tijdlijn</h3>
+        <p>
+          Boven de kop staat standaard de datum. Per kaart kies je bij{' '}
+          <em>Boven de kop</em> iets anders: een eigen tekst (bij een
+          sportdossier bijvoorbeeld ‘Voetbal’, ‘Schaatsen’ of ‘Wielrennen’), de
+          datum, of niets. Voor de hele tijdlijn kies je bij <em>Tijdlijn</em> of
+          de datum standaard boven de kop staat, en wat bij de punten van de
+          tijdlijn staat: datums, alleen stippen of nummers. De tijdlijn kun je
+          ook helemaal verbergen. De datum blijft altijd de volgorde bepalen,
+          ook als je hem nergens laat zien.
+        </p>
+      </section>
+
+      <section>
         <h3>Opslaan en verder werken</h3>
         <p>
           <strong>Opslaan</strong> maakt één bestand (<code>naam.tijdlijn.json</code>)

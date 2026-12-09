@@ -131,6 +131,8 @@ export function embedCode(doc: TimelineDoc, basis = ''): string {
     `  src="${src}"`,
     `  title="Tijdlijn: ${titel}"`,
     '  loading="lazy"',
+    '  allow="fullscreen; autoplay"',
+    '  allowfullscreen',
     '  style="width:100%; aspect-ratio:16/10; min-height:520px; border:0;"',
     '></iframe>',
   ].join('\n')

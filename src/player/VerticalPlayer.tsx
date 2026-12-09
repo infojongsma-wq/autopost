@@ -286,7 +286,7 @@ export function VerticalPlayer({
   return (
     <div
       ref={rootRef}
-      className={`vp vp-axis-${settings.axis}`}
+      className={`vp vp-axis-${settings.axis} ${settings.axisLabel === 'datum' ? '' : 'vp-as-smal'}`}
       style={{
         background: theme.background,
         color: theme.text,
@@ -323,12 +323,12 @@ export function VerticalPlayer({
             return (
               <div
                 key={card.id}
-                className={`vp-slide ${inBeeld ? 'is-visible' : ''} ${duwen ? '' : 'is-fade'}`}
+                className={`vp-slide ${inBeeld ? 'is-visible' : ''} ${duwen ? '' : 'is-fade'} ${i === cards.length - 1 ? 'is-laatste' : ''}`}
                 style={duwen ? { transform: `translate3d(0, ${afstand * 100}%, 0)` } : undefined}
                 aria-hidden={i === huidig ? undefined : true}
                 inert={i === huidig ? undefined : ''}
               >
-                <MemoCard card={card} theme={theme} showTime={showTime[i]} inBeeld={inBeeld} />
+                <MemoCard card={card} theme={theme} showTime={showTime[i]} datumInKaart={settings.datumInKaart} inBeeld={inBeeld} />
               </div>
             )
           })}
@@ -371,6 +371,7 @@ export function VerticalPlayer({
         theme={asThema}
         showProgress={settings.showProgress}
         showCounter={settings.showCounter}
+        label={settings.axisLabel}
         onJump={(stop) => {
           // Zoeken in de ruwe lijst: de titelkaart staat daar als -1 en kan dus
           // niet per ongeluk als eerste stop worden aangewezen.

@@ -2,11 +2,13 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import type { Card, HtmlGraphic, Media, Theme } from '../model/types'
 import { formatDate } from '../model/dates'
 import { platteTekst, sanitizeRich } from '../model/richtext'
-import { afgeleid, rgba, tekstVoor } from '../model/palette'
+import { afgeleid, OOST_BLAUW, rgba, tekstVoor } from '../model/palette'
 import { contrastRatio } from '../model/contrast'
 import { mediaStyle, creditLine } from './media'
 import { Grafiek } from './Grafiek'
-import { kaartThema } from '../model/doc'
+import { bovenregelTekst, kaartThema } from '../model/doc'
+import { knopTekst, leesLink } from '../model/link'
+import { VideoSpeler, YouTubeSpeler } from './VideoSpeler'
 
 interface Props {
   card: Card
@@ -17,6 +19,8 @@ interface Props {
   /** Staat de kaart (deels) in beeld? Een HTML-graphic laadt pas dan: zo
    *  speelt zijn intro voor de lezer, en kan een verborgen graphic niets doen. */
   inBeeld?: boolean
+  /** Staat boven de kop standaard de datum? Een kaart kan dat zelf overrulen. */
+  datumInKaart?: boolean
 }
 
 /**
@@ -25,30 +29,67 @@ interface Props {
  * Elk type vult dezelfde ruimte maar verdeelt hem anders. De kaart weet niets
  * van scrollen of van de as — dat zit in de speler eromheen.
  */
-export function CardView({ card, theme, showTime, inBeeld = true }: Props) {
-  const datum = formatDate(card.date, showTime)
+export function CardView({ card, theme, showTime, inBeeld = true, datumInKaart = true }: Props) {
+  // Wat er boven de kop staat: de datum, een eigen woord of niets.
+  const datum = bovenregelTekst(card, formatDate(card.date, showTime), datumInKaart)
 
-  switch (card.type) {
-    case 'title':
-      return <TitleCard card={card} theme={theme} />
-    case 'image':
-      return <ImageOnlyCard card={card} theme={theme} />
-    case 'text':
-      return <TextCard card={card} theme={theme} datum={datum} />
-    case 'quote':
-      return <QuoteCard card={card} theme={theme} datum={datum} />
-    case 'graphic':
-      return <GraphicCard card={card} theme={theme} datum={datum} />
-    case 'compare':
-      return <CompareCard card={card} theme={theme} datum={datum} />
-    case 'chart':
-      return <ChartCard card={card} theme={theme} datum={datum} />
-    case 'html':
-      return <HtmlCard card={card} theme={theme} datum={datum} inBeeld={inBeeld} />
-    case 'image-text':
-    default:
-      return <ImageTextCard card={card} theme={theme} datum={datum} />
-  }
+  const kaart = (() => {
+    switch (card.type) {
+      case 'title':
+        return <TitleCard card={card} theme={theme} />
+      case 'image':
+        return <ImageOnlyCard card={card} theme={theme} />
+      case 'text':
+        return <TextCard card={card} theme={theme} datum={datum} />
+      case 'quote':
+        return <QuoteCard card={card} theme={theme} datum={datum} />
+      case 'graphic':
+        return <GraphicCard card={card} theme={theme} datum={datum} />
+      case 'compare':
+        return <CompareCard card={card} theme={theme} datum={datum} />
+      case 'chart':
+        return <ChartCard card={card} theme={theme} datum={datum} />
+      case 'html':
+        return <HtmlCard card={card} theme={theme} datum={datum} inBeeld={inBeeld} />
+      case 'video':
+        return <VideoCard card={card} theme={theme} datum={datum} inBeeld={inBeeld} />
+      case 'image-text':
+      default:
+        return <ImageTextCard card={card} theme={theme} datum={datum} />
+    }
+  })()
+
+  return <MetKnop card={card} theme={theme}>{kaart}</MetKnop>
+}
+
+/**
+ * De linkknop onderaan een kaart, op elke soort kaart.
+ *
+ * Staat er geen (geldig) adres, dan blijft de kaart ongemoeid. Anders komt er
+ * een rij onderaan vrij te staan, zodat de knop nooit over de tekst valt. Een
+ * pil in Oost Blauw met witte letters; op een blauw vlak omgekeerd, want blauw
+ * op blauw is niet te zien. Opent in een nieuw tabblad: de tijdlijn staat vaak
+ * in een kader in een artikel, en daar zou een gewone link het hele artikel
+ * vervangen.
+ */
+function MetKnop({ card, theme, children }: { card: Card; theme: Theme; children: ReactNode }) {
+  const href = leesLink(card.linkUrl)
+  if (!href) return <>{children}</>
+  const blauwLeest = contrastRatio(OOST_BLAUW, kaartThema(card, theme).background) >= 3
+  return (
+    <div className="pc-slot heeft-knop">
+      {children}
+      <a
+        className={`pc-knop is-${card.linkPlek} ${blauwLeest ? '' : 'is-omgekeerd'}`}
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {knopTekst(card.linkTekst)}
+        <span className="sr-only"> (opent in een nieuw tabblad)</span>
+      </a>
+    </div>
+  )
 }
 
 /**
@@ -620,6 +661,58 @@ function HtmlKader({ html, titel }: { html: HtmlGraphic; titel: string }) {
 }
 
 /**
+ * Een video met kop en tekst: een korte mp4 uit het bestand zelf, of een
+ * YouTube-video.
+ *
+ * De video staat onder de tekst, of ernaast op een breed scherm; op een smal
+ * scherm past naast elkaar niet en valt hij terug op eronder. Het vak krijgt
+ * de verhouding van de video zelf, dus een staande video wordt niet in een
+ * liggend vlak geperst (zie .pc-videorij).
+ */
+function VideoCard({
+  card,
+  theme,
+  datum,
+  inBeeld,
+}: {
+  card: Card
+  theme: Theme
+  datum: string
+  inBeeld: boolean
+}) {
+  const youtube = card.videoBron === 'youtube'
+  const clip = card.video
+  const heeftVideo = youtube ? !!card.youtube : !!clip
+  const verhouding = !youtube && clip && clip.width > 0 && clip.height > 0 ? clip.width / clip.height : 16 / 9
+  const titel = card.title || (youtube ? 'YouTube-video' : 'Video')
+  const heeftTekst = !!(datum || card.title || card.body)
+
+  return (
+    <article className={`pc pc-videokaart ${card.videoPlek === 'naast' ? 'is-naast' : 'is-onder'}`}>
+      {heeftTekst && (
+        <Inner className="pc-videotekst">
+          <Meta datum={datum} theme={theme} />
+          <Kop card={card} niveau={3} />
+          <Body html={card.body} kleur={card.bodyColor} />
+        </Inner>
+      )}
+      <div
+        className={`pc-videorij ${youtube && card.youtube ? 'heeft-link' : ''} ${heeftTekst ? '' : 'zonder-tekst'}`}
+        style={{ ['--vr' as string]: verhouding }}
+      >
+        {!heeftVideo ? (
+          <Empty theme={theme} tekst="Nog geen video gekozen" />
+        ) : youtube ? (
+          <YouTubeSpeler id={card.youtube} titel={titel} inBeeld={inBeeld} />
+        ) : clip ? (
+          <VideoSpeler clip={clip} titel={titel} inBeeld={inBeeld} />
+        ) : null}
+      </div>
+    </article>
+  )
+}
+
+/**
  * De kleuren van kop en tekst op een kaart met een eigen achtergrond. Een
  * eigen kleur blijft, zolang hij leesbaar is; valt hij weg — een blauwe kop op
  * een blauw vlak — dan geldt de tekstkleur van dat vlak.
@@ -987,6 +1080,8 @@ function Kop({
 }
 
 function Meta({ datum, theme }: { datum: string; theme: Theme }) {
+  // Geen datum en geen eigen tekst: ook geen stip, en de kop schuift omhoog.
+  if (!datum) return null
   return (
     <p className="pc-meta">
       <span className="pc-dot" style={{ background: theme.accent }} aria-hidden="true" />

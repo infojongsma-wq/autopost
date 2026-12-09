@@ -1,17 +1,22 @@
 import { useCallback, useRef } from 'react'
 import type {
+  Bovenregel,
   Card,
   CardType,
   CompareLayout,
+  LinkPlek,
   Media,
   QuoteSide,
   QuoteStyle,
   TextPlacement,
+  VideoBron,
+  VideoPlek,
 } from '../model/types'
 import { buildDate, precisionLabel } from '../model/dates'
 import {
   cardTypeLabel,
   typeUsesBody,
+  typeUsesBovenregel,
   typeUsesMedia,
   typeUsesTweedeMedia,
   typeUsesTweedeTekst,
@@ -25,16 +30,21 @@ import { platteTekst } from '../model/richtext'
 import { Stalen } from './Stalen'
 import { ChartForm } from './ChartForm'
 import { HtmlVeld } from './HtmlVeld'
+import { VideoVeld, YouTubeVeld } from './VideoVeld'
+import { leesLink, STANDAARD_KNOPTEKST } from '../model/link'
 
 interface Props {
   card: Card
   /** Bepaalt de redacteur de volgorde zelf, dan zegt de datum niets over de
    *  plek — en hoort de uitleg bij het datumveld dat ook niet te beweren. */
   eigenVolgorde?: boolean
+  /** Toont de tijdlijn standaard de datum boven de kop? Voor de uitleg bij de
+   *  keuze 'zoals de tijdlijn'. */
+  datumStandaard?: boolean
   onChange: (patch: Partial<Card>, label?: string) => void
 }
 
-const TYPES: CardType[] = ['title', 'image-text', 'image', 'text', 'quote', 'graphic', 'chart', 'html', 'compare']
+const TYPES: CardType[] = ['title', 'image-text', 'image', 'text', 'quote', 'graphic', 'chart', 'html', 'video', 'compare']
 
 /** Suggesties voor het label op de titelkaart; vrij te overschrijven. */
 const BADGES = [
@@ -74,7 +84,22 @@ const PLAATSING: { value: TextPlacement; label: string; title: string }[] = [
   { value: 'beside', label: 'Naast', title: 'Beeld met tekst ernaast' },
 ]
 
-export function CardForm({ card, eigenVolgorde = false, onChange }: Props) {
+const VIDEO_BRONNEN: { value: VideoBron; label: string; title: string }[] = [
+  { value: 'bestand', label: 'Video (mp4)', title: 'Een korte video uit een bestand, in de tijdlijn zelf' },
+  { value: 'youtube', label: 'YouTube', title: 'Een video die op YouTube staat' },
+]
+
+const VIDEO_PLEKKEN: { value: VideoPlek; label: string; title: string }[] = [
+  { value: 'onder', label: 'Onder de tekst', title: 'Kop en tekst boven, de video eronder' },
+  { value: 'naast', label: 'Naast de tekst', title: 'Tekst links, video rechts' },
+]
+
+const LINK_PLEKKEN: { value: LinkPlek; label: string; title: string }[] = [
+  { value: 'links', label: 'Linksonder', title: 'De knop linksonder op de kaart' },
+  { value: 'rechts', label: 'Rechtsonder', title: 'De knop rechtsonder op de kaart' },
+]
+
+export function CardForm({ card, eigenVolgorde = false, datumStandaard = true, onChange }: Props) {
   const { date } = card
   const isTitel = card.type === 'title'
 
@@ -158,6 +183,41 @@ export function CardForm({ card, eigenVolgorde = false, onChange }: Props) {
               }
             />
           </div>
+        </Field>
+      )}
+
+      {typeUsesBovenregel(card.type) && (
+        <Field
+          group
+          label="Boven de kop"
+          hint="Staat op de plek van de datum. Met ‘Eigen tekst’ zet je er bijvoorbeeld de sport neer: Voetbal, Schaatsen, Wielrennen. De datum blijft de volgorde en de tijdlijn bepalen, ook als je hem hier niet toont."
+        >
+          <Segmented<Bovenregel>
+            label="Wat boven de kop staat"
+            value={card.bovenregel}
+            onChange={(v) => onChange({ bovenregel: v })}
+            options={[
+              {
+                value: 'standaard',
+                label: 'Zoals tijdlijn',
+                title: datumStandaard
+                  ? 'Zoals de tijdlijn het doet: de datum tonen'
+                  : 'Zoals de tijdlijn het doet: niets tonen',
+              },
+              { value: 'datum', label: 'Datum' },
+              { value: 'tekst', label: 'Eigen tekst' },
+              { value: 'geen', label: 'Niets' },
+            ]}
+          />
+          {card.bovenregel === 'tekst' && (
+            <TextInput
+              value={card.bovenregelTekst}
+              maxLength={80}
+              placeholder="Voetbal"
+              aria-label="Eigen tekst boven de kop"
+              onChange={(v) => onChange({ bovenregelTekst: v }, 'boventitel')}
+            />
+          )}
         </Field>
       )}
 
@@ -291,6 +351,40 @@ export function CardForm({ card, eigenVolgorde = false, onChange }: Props) {
                 { value: 'vullend', label: 'Beeldvullend' },
                 { value: 'kader', label: 'Met datum en kop' },
               ]}
+            />
+          </Field>
+        </>
+      )}
+
+      {card.type === 'video' && (
+        <>
+          <Field group label="Soort video" hint="Een mp4 gaat mee in het bestand van de tijdlijn en speelt overal. YouTube is handig voor langere video's; die start pas als de lezer klikt.">
+            <Segmented<VideoBron>
+              label="Soort video"
+              value={card.videoBron}
+              onChange={(v) => onChange({ videoBron: v })}
+              options={VIDEO_BRONNEN}
+            />
+          </Field>
+          {card.videoBron === 'youtube' ? (
+            <Field group label="YouTube-link">
+              <YouTubeVeld key={card.id} id={card.youtube} onChange={(youtube) => onChange({ youtube }, 'youtube')} />
+            </Field>
+          ) : (
+            <Field group label="Videobestand">
+              <VideoVeld video={card.video} onChange={(video) => onChange({ video })} />
+            </Field>
+          )}
+          <Field
+            group
+            label="Plek van de video"
+            hint="Naast elkaar past alleen op een breed scherm; op een telefoon staat de video altijd onder de tekst."
+          >
+            <Segmented<VideoPlek>
+              label="Plek van de video"
+              value={card.videoPlek}
+              onChange={(v) => onChange({ videoPlek: v })}
+              options={VIDEO_PLEKKEN}
             />
           </Field>
         </>
@@ -502,6 +596,47 @@ export function CardForm({ card, eigenVolgorde = false, onChange }: Props) {
           />
         </div>
       )}
+
+      <div className="form-block">
+        <h3 className="form-h3">Linkknop (niet verplicht)</h3>
+        <Field
+          label="Webadres"
+          hint="Waar de knop naartoe gaat, meestal een pagina van de eigen site. De pagina opent in een nieuw tabblad. Leeg laten betekent: geen knop."
+        >
+          <TextInput
+            value={card.linkUrl}
+            inputMode="url"
+            placeholder="https://www.rtvoost.nl/nieuws/…"
+            onChange={(v) => onChange({ linkUrl: v }, 'link')}
+          />
+        </Field>
+        {card.linkUrl.trim() !== '' && !leesLink(card.linkUrl) && (
+          <p className="msg msg-warn" role="alert">
+            Dit is geen geldig webadres, dus de knop wordt nog niet getoond. Begin met https:// of
+            www., en laat spaties weg.
+          </p>
+        )}
+        {card.linkUrl.trim() !== '' && (
+          <>
+            <Field label="Tekst op de knop" hint={`Leeg laten geeft ‘${STANDAARD_KNOPTEKST}’.`}>
+              <TextInput
+                value={card.linkTekst}
+                maxLength={60}
+                placeholder={STANDAARD_KNOPTEKST}
+                onChange={(v) => onChange({ linkTekst: v }, 'linktekst')}
+              />
+            </Field>
+            <Field group label="Plek van de knop">
+              <Segmented<LinkPlek>
+                label="Plek van de knop"
+                value={card.linkPlek}
+                onChange={(v) => onChange({ linkPlek: v })}
+                options={LINK_PLEKKEN}
+              />
+            </Field>
+          </>
+        )}
+      </div>
 
       <Field label="Bron" hint="Waar komt dit moment vandaan. Wordt niet getoond.">
         <TextInput
