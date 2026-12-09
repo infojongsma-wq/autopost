@@ -18,8 +18,8 @@ publiceren.
 - **Editor en voorvertoning lopen mee** — kies je links een moment, dan gaat
   de voorvertoning erheen; scrol je in de voorvertoning, dan volgt de selectie
   links en daarmee het bewerkpaneel de kaart die in beeld staat.
-- **Negen soorten kaarten** — titelkaart, beeld met tekst, alleen beeld, alleen
-  tekst, citaat, graphic, grafiek, HTML-graphic en vergelijken. Om te wisselen zonder je
+- **Tien soorten kaarten** — titelkaart, beeld met tekst, alleen beeld, alleen
+  tekst, citaat, graphic, grafiek, HTML-graphic, video en vergelijken. Om te wisselen zonder je
   werk kwijt te raken.
 - **Grafiek uit cijfers** — kolommen, liggende staven of een lijn, met
   hooguit drie reeksen. Cijfers typ je in een kleine tabel of plak je
@@ -36,6 +36,35 @@ publiceren.
   foto erbij mag, maar hoeft niet: links of rechts naast de grafiek (op een
   telefoon erboven), of gedimd erachter. Datzelfde geldt voor een tekstblok,
   naast of onder de grafiek; naast een foto deelt het diens kolom.
+- **Video** — een kaart met kop, tekst en een korte video, onder of naast de
+  tekst. Twee bronnen:
+  - *mp4-bestand*: hooguit 12 seconden en 8 MB. De editor controleert dat bij
+    het kiezen en zegt wat er mis is. De video gaat in het document mee (net als
+    de foto's), speelt stil af zodra de kaart in beeld komt, speelt één keer en
+    blijft op het laatste beeld staan; een klik speelt opnieuw af of pauzeert, een
+    knopje zet het geluid aan. Bij wie beweging heeft uitgezet start hij niet
+    vanzelf. Buiten beeld staat hij stil.
+  - *YouTube*: de redacteur plakt een gewone YouTube-link; de editor bewaart
+    alleen de video-id. In de tijdlijn staat een rustig vlak met een
+    afspeelknop. Pas na een klik laadt de speler (van `youtube-nocookie.com`),
+    daarvoor maakt de pagina geen verbinding met YouTube. Verlaat de lezer de
+    kaart, dan verdwijnt de speler weer. Eronder staat een link om de video op
+    YouTube zelf te openen. De video speelt dus *in* de kaart, niet op een
+    nieuwe pagina: de lezer blijft in het verhaal.
+- **Linkknop op elke kaart** — optioneel. Standaard een blauwe pil met witte
+  letters ‘Lees meer’ linksonder; op een blauwe achtergrond wit met blauwe
+  letters. Plek (links- of rechtsonder) en tekst zijn te kiezen; het webadres
+  typt de redacteur in een veld (ook `www.…` zonder https://). De pagina opent in een nieuw tabblad.
+  Een ongeldig adres geeft geen knop en een waarschuwing in de editor. Alleen
+  http(s)-adressen worden geaccepteerd.
+- **Regel boven de kop** — op elke kaart behalve titelkaart en beeldkaart kan
+  de regel waar de datum staat de datum blijven (standaard), een eigen tekst
+  worden (‘Voetbal’, ‘Schaatsen’, …) of weggelaten worden. Per tijdlijn is in te
+  stellen of die regel standaard een datum toont; de datum blijft altijd de
+  volgorde bepalen.
+- **Tijdlijn-as** — verborgen, of zichtbaar met datums, alleen stippen, of
+  nummers (bij meer dan 20 momenten blijft het bij stippen met het nummer van het
+  huidige moment).
 - **HTML-graphic** — een kant-en-klare interactieve graphic als één
   zelfstandig HTML-bestand. Het bestand gaat in het document mee, net als de
   foto's, en speelt af in een iframe met `sandbox="allow-scripts"` via
@@ -138,6 +167,8 @@ de embed-code is dan meteen compleet om te plakken:
   src="https://rtvoost.nl/tijdlijnen/de-wolf-in-overijssel.html"
   title="Tijdlijn: De wolf in Overijssel"
   loading="lazy"
+  allow="fullscreen; autoplay"
+  allowfullscreen
   style="width:100%; aspect-ratio:16/10; min-height:520px; border:0;"
 ></iframe>
 ```

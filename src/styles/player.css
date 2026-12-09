@@ -895,7 +895,7 @@
    opvulvak van dit element — met padding zou het kader de marge negeren. */
 .pc-quotearea {
   position: absolute;
-  inset: var(--rand-boven) var(--rand-rechts) var(--rand-onder) var(--rand-links);
+  inset: var(--rand-boven) var(--rand-rechts) calc(var(--rand-onder) + var(--extra-onder, 0px)) var(--rand-links);
 }
 .pc-quotearea .pc-quotepanel {
   position: absolute;
@@ -905,7 +905,7 @@
 /* Citaat en foto naast elkaar op een gekleurd vlak. */
 .pc-quoteduo {
   position: absolute;
-  inset: var(--rand-boven) var(--rand-rechts) var(--rand-onder) var(--rand-links);
+  inset: var(--rand-boven) var(--rand-rechts) calc(var(--rand-onder) + var(--extra-onder, 0px)) var(--rand-links);
   display: flex;
   gap: clamp(12px, 2.2cqi, 28px);
 }
@@ -1667,4 +1667,400 @@
   .ax-bottom .ax-chipdatum {
     display: block;
   }
+}
+
+
+/* ---------- randen van een kaart, ook voor wat los van de tekst staat ---------- */
+
+/* Hoeveel ruimte een kaart aan elke kant vrijhoudt, de as meegerekend. De
+   tekst op een kaart krijgt dat als opvulling op .pc-inner; de linkknop en de
+   video, die daar niet in staan, lezen dezelfde maten hier. Eén plek voor de
+   getallen: staan ze op twee plekken, dan loopt de as vroeg of laat over een
+   knop heen. */
+.pc,
+.pc-slot {
+  --rand: clamp(20px, 4cqi, 60px);
+  --rl: var(--rand);
+  --rr: var(--rand);
+  --rt: var(--rand);
+  --rb: var(--rand);
+}
+@container (max-width: 560px) {
+  .vp-axis-left .pc,
+  .vp-axis-left .pc-slot {
+    --rl: 52px;
+  }
+  .vp-axis-right .pc,
+  .vp-axis-right .pc-slot {
+    --rr: 52px;
+  }
+  .vp-axis-top .pc,
+  .vp-axis-top .pc-slot {
+    --rt: 74px;
+  }
+  .vp-axis-bottom .pc,
+  .vp-axis-bottom .pc-slot {
+    --rb: 74px;
+  }
+}
+@container (min-width: 561px) {
+  .vp-axis-left .pc,
+  .vp-axis-left .pc-slot {
+    --rl: clamp(160px, 12cqi, 200px);
+  }
+  .vp-axis-right .pc,
+  .vp-axis-right .pc-slot {
+    --rr: clamp(160px, 12cqi, 200px);
+  }
+  .vp-axis-top .pc,
+  .vp-axis-top .pc-slot {
+    --rt: 90px;
+  }
+  .vp-axis-bottom .pc,
+  .vp-axis-bottom .pc-slot {
+    --rb: 90px;
+  }
+}
+
+/* ---------- de as met alleen stippen of nummers ---------- */
+
+/* Zonder datums hoeft er geen brede strook voor de as vrij te blijven: stippen
+   en nummers passen in een smalle band. */
+@container (min-width: 561px) {
+  .vp-as-smal .ax-left,
+  .vp-as-smal .ax-right {
+    width: 58px;
+  }
+  .vp-as-smal.vp-axis-left .pc-inner {
+    padding-left: 64px;
+  }
+  .vp-as-smal.vp-axis-right .pc-inner {
+    padding-right: 64px;
+  }
+  .vp-as-smal.vp-axis-left .pc-quote {
+    --rand-links: 64px;
+  }
+  .vp-as-smal.vp-axis-right .pc-quote {
+    --rand-rechts: 64px;
+  }
+  .vp-as-smal.vp-axis-left .pc,
+  .vp-as-smal.vp-axis-left .pc-slot {
+    --rl: 64px;
+  }
+  .vp-as-smal.vp-axis-right .pc,
+  .vp-as-smal.vp-axis-right .pc-slot {
+    --rr: 64px;
+  }
+}
+
+/* Een stip met zijn nummer erin. De lijn en het aanraakvlak schuiven mee naar
+   het midden van de grotere stip. */
+.ax-nummer {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  text-shadow: none;
+}
+.ax-nummer.is-klein {
+  width: 8px;
+  height: 8px;
+  /* Het vak blijft even breed als een genummerde stip, zodat het middelpunt
+     op de lijn blijft liggen. */
+  margin: 7px;
+}
+.ax-stop.is-active .ax-nummer {
+  transform: scale(1.18);
+}
+.ax-nummers.ax-left .ax-line,
+.ax-nummers.ax-left .ax-fill {
+  left: 10px;
+}
+.ax-nummers.ax-right .ax-line,
+.ax-nummers.ax-right .ax-fill {
+  right: 10px;
+}
+.ax-nummers.ax-top .ax-line,
+.ax-nummers.ax-top .ax-fill,
+.ax-nummers.ax-bottom .ax-line,
+.ax-nummers.ax-bottom .ax-fill {
+  top: 10px;
+}
+.ax-nummers.ax-left .ax-hit {
+  left: 11px;
+}
+.ax-nummers.ax-right .ax-hit {
+  right: 11px;
+}
+.ax-nummers.ax-top .ax-hit,
+.ax-nummers.ax-bottom .ax-hit {
+  top: 11px;
+}
+
+/* ---------- de linkknop op een kaart ---------- */
+
+.pc-slot {
+  position: relative;
+  height: 100%;
+  width: 100%;
+}
+/* Onder de inhoud een rij vrij voor de knop (44 pixels plus lucht), zodat hij
+   nooit over de tekst valt. Foto's en achtergronden lopen gewoon door. */
+.pc-slot > .pc {
+  padding-bottom: 54px;
+}
+
+.pc-knop {
+  position: absolute;
+  bottom: var(--rb);
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 26px;
+  border-radius: var(--radius-pill);
+  background: #1361ff;
+  color: #fff;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+  transition: filter 0.15s ease, transform 0.15s ease;
+}
+.pc-knop.is-links {
+  left: var(--rl);
+}
+.pc-knop.is-rechts {
+  right: var(--rr);
+}
+/* Op een blauw vlak: wit met blauwe letters. */
+.pc-knop.is-omgekeerd {
+  background: #fff;
+  color: #1361ff;
+}
+.pc-knop:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+/* Een dubbele ring: een enkele kleur verdwijnt op óf het blauwe óf het witte
+   vlak. */
+.vp .pc-knop:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px #fff, 0 0 0 5px #131720;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pc-knop {
+    transition: none;
+  }
+  .pc-knop:hover {
+    transform: none;
+  }
+}
+
+/* ---------- de videokaart ---------- */
+
+.pc-videokaart {
+  justify-content: flex-start;
+}
+.pc-videokaart .pc-videotekst {
+  flex: 0 1 auto;
+  min-height: 0;
+  width: 100%;
+  margin: 0 auto 0 0;
+}
+/* De rij waarin de video staat. Een eigen container, zodat het vak daarin de
+   verhouding van de video kan houden: precies zo groot als past, nooit een
+   staande video in een liggend vlak geperst. */
+.pc-videorij {
+  flex: 1 1 46%;
+  min-height: 30%;
+  min-width: 0;
+  container-type: size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--rr) var(--rb) var(--rl);
+}
+.pc-videorij.zonder-tekst {
+  padding-top: var(--rt);
+}
+/* Onder de speler staat nog de link naar YouTube. */
+.pc-videorij.heeft-link {
+  --vr-extra: 30px;
+}
+.pc-videorij > .pc-empty {
+  margin: 0;
+  width: 100%;
+}
+
+.pc-videobox {
+  position: relative;
+  flex: none;
+  width: min(100cqw, calc((100cqh - var(--vr-extra, 0px)) * var(--vr, 1.7778)));
+  aspect-ratio: var(--vr, 1.7778);
+  background: #0b0e14;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  color: #fff;
+}
+.pc-videoclip {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* Eén knop over de hele video: tikken start, pauzeert of herhaalt. */
+.pc-vidknop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.pc-vidicoon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(19, 23, 32, 0.74);
+  display: grid;
+  place-items: center;
+  transition: opacity 0.2s ease;
+}
+/* Tijdens het afspelen is het pictogram weg, tot je aanwijst of focust. */
+.pc-vidknop.is-speelt .pc-vidicoon {
+  opacity: 0;
+}
+.pc-vidknop.is-speelt:hover .pc-vidicoon,
+.pc-vidknop.is-speelt:focus-visible .pc-vidicoon {
+  opacity: 1;
+}
+.pc-vidgeluid {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 1;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(19, 23, 32, 0.74);
+  color: #fff;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+/* YouTube: een stil vak tot de lezer klikt. */
+.pc-ytfacade {
+  flex-direction: column;
+  gap: 12px;
+  align-content: center;
+  background: radial-gradient(ellipse at 50% 40%, #1b2336 0%, #0b0e14 75%);
+}
+.pc-ytlabel {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  opacity: 0.88;
+}
+.pc-ytframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+.pc-ytlink {
+  flex: none;
+  margin-top: 8px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: inherit;
+  opacity: 0.78;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pc-ytlink:hover {
+  opacity: 1;
+}
+
+/* Naast elkaar: tekst links, video rechts, alleen waar dat ruimte heeft. Op
+   een smaller vlak blijft het eronder. */
+@container (min-width: 820px) {
+  .pc-videokaart.is-naast {
+    flex-direction: row;
+    align-items: stretch;
+  }
+  .pc-videokaart.is-naast .pc-videotekst {
+    flex: 1 1 42%;
+    width: auto;
+    align-self: center;
+    margin: 0;
+    padding-right: clamp(16px, 2.4cqi, 36px);
+  }
+  .pc-videokaart.is-naast .pc-videorij {
+    flex: 1 1 58%;
+    min-height: 0;
+    padding: var(--rt) var(--rr) var(--rb) 0;
+  }
+}
+
+/* Wie zo min mogelijk beweging wil, ziet geen overgangen op de knoppen. */
+@media (prefers-reduced-motion: reduce) {
+  .pc-vidicoon {
+    transition: none;
+  }
+}
+
+/* Smal scherm, verticale as met datums: bij de laatste kaart staat de actieve
+   datum onderaan, precies waar de knop zit. Dan gaat de knop een stuk omhoog en
+   houdt de kaart daar ruimte voor vrij. */
+@container (max-width: 560px) {
+  .vp-axis-left:not(.vp-as-smal) .is-laatste .pc-knop,
+  .vp-axis-right:not(.vp-as-smal) .is-laatste .pc-knop {
+    bottom: calc(var(--rb) + 44px);
+  }
+  .vp-axis-left:not(.vp-as-smal) .is-laatste .pc-slot > .pc,
+  .vp-axis-right:not(.vp-as-smal) .is-laatste .pc-slot > .pc {
+    padding-bottom: 98px;
+  }
+}
+
+/* Een video vult de kaart tot aan de rand; met een knop erbij houdt hij wat
+   meer afstand tot die knop. */
+.pc-slot > .pc-videokaart {
+  padding-bottom: 72px;
+}
+
+/* Zweeft een citaat in een eigen vlak, dan telt de opvulling niet mee; daar
+   houdt het vlak zelf ruimte voor de linkknop vrij. */
+.pc-slot > .pc-quote {
+  --extra-onder: 54px;
+}
+/* De grote afspeelknop vult het hele videovak, dat knipt: de focusring moet
+   binnen het vak vallen. */
+.vp .pc-vidknop:focus-visible {
+  outline-offset: -4px;
 }

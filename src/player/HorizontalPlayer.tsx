@@ -300,7 +300,7 @@ export function HorizontalPlayer({
   return (
     <div
       ref={rootRef}
-      className={`vp hp hp-axis-${asPlek}`}
+      className={`vp hp hp-axis-${asPlek} ${settings.axisLabel === 'datum' ? '' : 'vp-as-smal'}`}
       style={{
         background: theme.background,
         color: theme.text,
@@ -323,8 +323,8 @@ export function HorizontalPlayer({
         onKeyDown={opToets}
       >
         {cards.map((card, i) => (
-          <div key={card.id} className={`hp-slide ${i === huidig ? 'is-actief' : ''}`}>
-            <MemoCard card={card} theme={theme} showTime={showTime[i]} inBeeld={Math.abs(i - progress) < 1} />
+          <div key={card.id} className={`hp-slide ${i === huidig ? 'is-actief' : ''} ${i === cards.length - 1 ? 'is-laatste' : ''}`}>
+            <MemoCard card={card} theme={theme} showTime={showTime[i]} datumInKaart={settings.datumInKaart} inBeeld={Math.abs(i - progress) < 1} />
           </div>
         ))}
       </div>
@@ -361,6 +361,7 @@ export function HorizontalPlayer({
         theme={asThema}
         showProgress={settings.showProgress}
         showCounter={settings.showCounter}
+        label={settings.axisLabel}
         onJump={(stop) => {
           const kaart = axisIndex.indexOf(stop)
           if (kaart >= 0) springNaar(kaart)

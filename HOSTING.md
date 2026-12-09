@@ -133,6 +133,8 @@ een artikel gehaald:
   src="https://rtvoost.nl/tijdlijnen/de-wolf-in-overijssel.html"
   title="Tijdlijn: De wolf in Overijssel"
   loading="lazy"
+  allow="fullscreen; autoplay"
+  allowfullscreen
   style="width:100%; aspect-ratio:16/10; min-height:520px; border:0;"
 ></iframe>
 ```
@@ -147,6 +149,20 @@ Om te controleren:
 - **CSP voor de kijkcijfers.** Staat er een CSP op de tijdlijnenmap, dan moet
   `connect-src` `https://eu.i.posthog.com` toestaan, anders komt er geen
   meting binnen. De tijdlijn zelf werkt dan gewoon.
+- **Video-kaarten.** Een mp4 (hooguit 12 s, 8 MB) gaat als `data:`-adres in het
+  tijdlijnbestand mee; de speler maakt er bij het afspelen een `blob:`-adres van.
+  Staat er een CSP op de tijdlijnenmap, dan is `media-src data: blob:` nodig.
+  Reken op ruim een derde extra bestandsgrootte door de base64-codering: een
+  video van 3 MB maakt het bestand ruim 4 MB zwaarder.
+- **YouTube-kaarten.** De speler komt van `https://www.youtube-nocookie.com` en
+  laadt pas na een klik van de lezer. Staat er een CSP op de tijdlijnenmap, dan
+  moet `frame-src https://www.youtube-nocookie.com` toegestaan zijn. Het
+  artikel-iframe krijgt (in de embed-code) `allow="fullscreen; autoplay"`; zonder
+  dat werkt beeldvullend afspelen niet. Opent een gebruiker een tijdlijnbestand
+  rechtstreeks vanaf schijf (`file://`), dan weigert YouTube soms met ‘fout 153’:
+  dat verdwijnt zodra het bestand via https wordt geserveerd.
+- **Linkknoppen** openen in een nieuw tabblad (`rel="noopener noreferrer"`) en
+  vragen geen aparte instellingen.
 - **Geen strenge CSP op de tijdlijnenmap zelf.** Een tijdlijnbestand bevat
   zijn eigen script inline, en een kaart van het type HTML-graphic speelt een
   interactieve graphic af in een `<iframe sandbox="allow-scripts" srcdoc=…>`

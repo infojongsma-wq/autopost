@@ -1884,3 +1884,23 @@
   border-radius: 5px;
   padding: 1px 5px;
 }
+
+/* ---------- video kiezen ---------- */
+
+.htmlveld-poster {
+  width: 64px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  object-fit: cover;
+  background: var(--oost-donkerblauw, #131720);
+}
+.htmlveld-alt {
+  margin: 0;
+}
+.htmlveld-regel {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ui-ink-faint);
+}

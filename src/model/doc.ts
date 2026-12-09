@@ -1,7 +1,10 @@
 import {
   DOC_VERSION,
   DEFAULT_ADJUST,
+  MAX_VIDEO_SECONDEN,
   type Annotation,
+  type AsLabel,
+  type Bovenregel,
   type Card,
   type CardType,
   type PartialDate,
@@ -15,6 +18,7 @@ import { emptyChart, normaliseChart } from './chart'
 import { THEMA_DONKER, tekstVoor } from './palette'
 import { contrastRatio } from './contrast'
 import { isHtml, platteTekst, sanitizeRich, tekstNaarHtml } from './richtext'
+import { youtubeId } from './video'
 
 export const DEFAULT_SETTINGS: Settings = {
   form: 'vertical',
@@ -23,6 +27,8 @@ export const DEFAULT_SETTINGS: Settings = {
   direction: 'asc',
   showProgress: true,
   showCounter: true,
+  axisLabel: 'datum',
+  datumInKaart: true,
   pushTransition: true,
 }
 
@@ -69,6 +75,15 @@ export function emptyCard(type: CardType = 'image-text'): Card {
     html: null,
     htmlFit: 'vullend',
     backdrop: null,
+    videoBron: 'bestand',
+    video: null,
+    youtube: '',
+    videoPlek: 'onder',
+    linkUrl: '',
+    linkTekst: '',
+    linkPlek: 'links',
+    bovenregel: 'standaard',
+    bovenregelTekst: '',
   }
 }
 
@@ -187,6 +202,7 @@ export function cardTypeLabel(type: CardType): string {
     case 'compare': return 'Vergelijken'
     case 'chart': return 'Grafiek'
     case 'html': return 'HTML-graphic'
+    case 'video': return 'Video'
     default: return 'Kaart'
   }
 }
@@ -195,7 +211,7 @@ export function cardTypeLabel(type: CardType): string {
  *  gebruikt zijn beeld als achtergrond — dat hoorde hier dus ook bij, anders
  *  staat er een foto op de kaart die je nergens kunt bewerken. */
 export function typeUsesMedia(type: CardType): boolean {
-  return type !== 'text' && type !== 'html'
+  return type !== 'text' && type !== 'html' && type !== 'video'
 }
 
 /** Heeft dit type een tweede beeld? Alleen de vergelijkkaart, en dan alleen
@@ -211,6 +227,27 @@ export function typeUsesTweedeTekst(card: Card): boolean {
 
 export function typeUsesBody(type: CardType): boolean {
   return type !== 'image' && type !== 'html'
+}
+
+/** Heeft dit type een regel boven de kop, op de plek van de datum? De
+ *  titelkaart heeft zijn eigen label en een beeld-alleenkaart geen kop. */
+export function typeUsesBovenregel(type: CardType): boolean {
+  return type !== 'title' && type !== 'image'
+}
+
+/**
+ * Wat er boven de kop van een kaart staat: de datum, een eigen woord of niets.
+ * Leeg betekent: geen regel.
+ *
+ * De datum zelf blijft in de kaart staan — hij bepaalt de volgorde en de as —
+ * ook als hij hier niet getoond wordt.
+ */
+export function bovenregelTekst(card: Card, datum: string, datumInKaart: boolean): string {
+  const keuze: Bovenregel =
+    card.bovenregel === 'standaard' ? (datumInKaart ? 'datum' : 'geen') : card.bovenregel
+  if (keuze === 'datum') return datum
+  if (keuze === 'tekst') return card.bovenregelTekst.trim()
+  return ''
 }
 
 /**
@@ -243,7 +280,14 @@ function normaliseSettings(raw: unknown, basis: Settings): Settings {
     // sorteerden altijd op datum.
     order: input.order === 'manual' ? 'manual' : 'date',
     direction: input.direction === 'desc' ? 'desc' : 'asc',
+    // Oudere bestanden kennen deze twee niet; die toonden altijd de datum.
+    axisLabel: leesAsLabel(input.axisLabel),
+    datumInKaart: input.datumInKaart !== false,
   }
+}
+
+function leesAsLabel(waarde: unknown): AsLabel {
+  return waarde === 'geen' || waarde === 'nummer' ? waarde : 'datum'
 }
 
 /**
@@ -337,6 +381,20 @@ function normaliseCard(raw: unknown): Card {
     html: leesHtmlGraphic(input.html),
     htmlFit: input.htmlFit === 'kader' ? 'kader' : 'vullend',
     backdrop: veiligeKleurOfNull(input.backdrop),
+    videoBron: input.videoBron === 'youtube' ? 'youtube' : 'bestand',
+    video: leesVideoClip(input.video),
+    youtube: youtubeId(input.youtube) ?? '',
+    videoPlek: input.videoPlek === 'naast' ? 'naast' : 'onder',
+    // Het adres blijft staan zoals getypt; de speler leest het pas bij het
+    // tonen (zie leesLink).
+    linkUrl: typeof input.linkUrl === 'string' ? input.linkUrl.trim().slice(0, 2000) : '',
+    linkTekst: typeof input.linkTekst === 'string' ? input.linkTekst.trim().slice(0, 60) : '',
+    linkPlek: input.linkPlek === 'rechts' ? 'rechts' : 'links',
+    bovenregel:
+      input.bovenregel === 'datum' || input.bovenregel === 'tekst' || input.bovenregel === 'geen'
+        ? input.bovenregel
+        : 'standaard',
+    bovenregelTekst: typeof input.bovenregelTekst === 'string' ? input.bovenregelTekst.slice(0, 80) : '',
     // Vóór de foto bij grafieken bleef bij het omzetten van een fotokaart naar
     // een grafiek de foto onzichtbaar in het bestand staan. Zonder deze regel
     // dook die bij het openen ineens naast de grafiek op.
@@ -353,6 +411,28 @@ function leesHtmlGraphic(raw: unknown): Card['html'] {
   const h = raw as Partial<NonNullable<Card['html']>>
   if (typeof h.inhoud !== 'string' || h.inhoud.length === 0 || h.inhoud.length > MAX_HTML_TEKENS) return null
   return { naam: typeof h.naam === 'string' ? h.naam.slice(0, 200) : '', inhoud: h.inhoud }
+}
+
+/** Alleen een echte mp4 uit het document zelf, binnen de grenzen van de
+ *  editor. Een bewerkt bestand met een webadres of een andere soort video komt
+ *  er niet doorheen. */
+const MAX_VIDEO_TEKENS = 12_000_000
+
+function leesVideoClip(raw: unknown): Card['video'] {
+  if (!raw || typeof raw !== 'object') return null
+  const v = raw as Partial<NonNullable<Card['video']>>
+  if (typeof v.src !== 'string' || !v.src.startsWith('data:video/mp4;base64,')) return null
+  if (v.src.length > MAX_VIDEO_TEKENS) return null
+  const duur = Number(v.duur)
+  return {
+    naam: typeof v.naam === 'string' ? v.naam.slice(0, 200) : '',
+    src: v.src,
+    width: Number(v.width) || 0,
+    height: Number(v.height) || 0,
+    duur: Number.isFinite(duur) ? Math.min(MAX_VIDEO_SECONDEN * 2, Math.max(0, duur)) : 0,
+    poster: typeof v.poster === 'string' && v.poster.startsWith('data:image/') ? v.poster : '',
+    alt: typeof v.alt === 'string' ? v.alt : '',
+  }
 }
 
 function normaliseMedia(raw: unknown): Card['media'] {

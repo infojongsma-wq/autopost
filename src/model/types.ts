@@ -45,6 +45,9 @@ export type CardType =
   /** Een kant-en-klare interactieve graphic als HTML-bestand, afgespeeld in
    *  een afgeschermd kader. */
   | 'html'
+  /** Een korte video (mp4, hooguit 12 seconden) of een YouTube-video, met kop
+   *  en tekst. */
+  | 'video'
 
 /** Waar de tekst staat ten opzichte van het beeld. Alleen voor 'image-text'. */
 export type TextPlacement = 'over' | 'below' | 'beside'
@@ -92,6 +95,57 @@ export interface HtmlGraphic {
   naam: string
   inhoud: string
 }
+
+/** De langste video die in een tijdlijn mag. Langer maakt het bestand te zwaar
+ *  voor een telefoon met een slechte verbinding. */
+export const MAX_VIDEO_SECONDEN = 12
+
+/**
+ * Een korte video, als mp4 in het document zelf — net als de foto's. Er is
+ * geen videoserver: wat hier staat, gaat mee in het bestand van de tijdlijn.
+ */
+export interface VideoClip {
+  /** De oorspronkelijke bestandsnaam, om hem in de editor te herkennen. */
+  naam: string
+  /** data:video/mp4;base64,… */
+  src: string
+  width: number
+  height: number
+  /** In seconden. */
+  duur: number
+  /** Het eerste beeld als foto (data:image/jpeg). Toont de kaart meteen,
+   *  voordat de video geladen is, en bij wie geen beweging wil zien. */
+  poster: string
+  /** Wat een schermlezer erover moet zeggen. */
+  alt: string
+}
+
+/** Waar de video staat ten opzichte van de tekst. */
+export type VideoPlek = 'onder' | 'naast'
+
+/** Een bestand van de redactie, of een video op YouTube. */
+export type VideoBron = 'bestand' | 'youtube'
+
+/** Waar de linkknop op een kaart staat. */
+export type LinkPlek = 'links' | 'rechts'
+
+/** Wat er boven de kop van een kaart staat, op de plek van de datum. */
+export type Bovenregel =
+  /** Doen wat de tijdlijn als geheel doet (zie `Settings.datumInKaart`). */
+  | 'standaard'
+  | 'datum'
+  /** Een eigen woord, zoals de sport bij een sportcollectie. */
+  | 'tekst'
+  | 'geen'
+
+/** Wat er bij de stippen op de as staat. */
+export type AsLabel =
+  /** De datum, zoals altijd. */
+  | 'datum'
+  /** Alleen de stippen. */
+  | 'geen'
+  /** Het nummer van het moment: 1, 2, 3. */
+  | 'nummer'
 
 /** Waar de foto bij een grafiek staat, als die er een heeft. */
 export type ChartFotoPlek =
@@ -299,6 +353,24 @@ export interface Card {
   /** De achtergrond van een grafiek of HTML-graphic; null = volg de
    *  tijdlijn. Tekst en as passen zich erop aan. */
   backdrop: string | null
+
+  /** Alleen bij type 'video'. */
+  videoBron: VideoBron
+  video: VideoClip | null
+  /** Het 11-tekens-ID van een YouTube-video; leeg = nog geen. */
+  youtube: string
+  videoPlek: VideoPlek
+
+  /** Een knop met een link, op elke kaart te zetten. Leeg adres = geen knop. */
+  linkUrl: string
+  /** Leeg = 'Lees meer'. */
+  linkTekst: string
+  linkPlek: LinkPlek
+
+  /** Wat boven de kop staat, op de plek van de datum. */
+  bovenregel: Bovenregel
+  /** De eigen tekst, bij `bovenregel` 'tekst'. */
+  bovenregelTekst: string
 }
 
 export type TimelineForm =
@@ -341,6 +413,12 @@ export interface Settings {
   showProgress: boolean
   /** "3 / 21" teller. */
   showCounter: boolean
+  /** Wat bij de stippen op de as staat: de datum, niets, of een nummer. De as
+   *  zelf helemaal weglaten kan met `axis: 'hidden'`. */
+  axisLabel: AsLabel
+  /** Staat boven de kop van elke kaart de datum? Een kaart kan dat zelf
+   *  overrulen (`Card.bovenregel`). */
+  datumInKaart: boolean
   /** De duw-overgang bij verticaal scrollen. Gaat sowieso uit bij
    *  prefers-reduced-motion. */
   pushTransition: boolean

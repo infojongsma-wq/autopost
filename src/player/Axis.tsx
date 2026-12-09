@@ -1,4 +1,4 @@
-import type { AxisPosition, Theme } from '../model/types'
+import type { AsLabel, AxisPosition, Theme } from '../model/types'
 import { afgeleid, meng } from '../model/palette'
 
 interface Props {
@@ -10,11 +10,15 @@ interface Props {
   theme: Theme
   showProgress: boolean
   showCounter: boolean
+  /** Wat bij de stippen staat: de datum, niets of het nummer. */
+  label?: AsLabel
   onJump: (index: number) => void
 }
 
 /** Boven dit aantal wordt het te druk om alle datums te tonen. */
 const ALLE_LABELS_TOT = 12
+/** Nummers zijn kort; daar passen er meer van naast of onder elkaar. */
+const ALLE_NUMMERS_TOT = 20
 
 export function Axis({
   labels,
@@ -23,12 +27,14 @@ export function Axis({
   theme,
   showProgress,
   showCounter,
+  label: soort = 'datum',
   onJump,
 }: Props) {
   if (position === 'hidden' || labels.length === 0) return null
 
   const horizontaal = position === 'top' || position === 'bottom'
   const actief = Math.round(progress)
+  const nummers = soort === 'nummer'
   const alleLabels = labels.length <= ALLE_LABELS_TOT
   const extra = afgeleid(theme)
   // De gewone mix voor zachte tekst is voor deze kleine datums te vaag;
@@ -38,7 +44,7 @@ export function Axis({
 
   return (
     <nav
-      className={`ax ax-${position}`}
+      className={`ax ax-${position} ${nummers ? 'ax-nummers' : ''} ${soort === 'geen' ? 'ax-zonder' : ''}`}
       style={{ ['--ax-line' as string]: extra.axisLine, ['--ax-accent' as string]: theme.accent }}
       aria-label="Tijdlijn"
     >
@@ -67,22 +73,40 @@ export function Axis({
           {labels.map((label, i) => {
             const isActief = i === actief
             const toonLabel = alleLabels || isActief || i === 0 || i === labels.length - 1
+            // Nummers staan in de stip zelf; alleen de actieve valt op door
+            // zijn kleur. Bij heel veel momenten krijgt alleen de actieve zijn
+            // nummer, de rest blijft een stip.
+            const toonNummer = nummers && (labels.length <= ALLE_NUMMERS_TOT || isActief)
             return (
               <li key={i} className={`ax-stop ${isActief ? 'is-active' : ''}`}>
                 <button
                   type="button"
                   onClick={() => onJump(i)}
                   aria-current={isActief ? 'true' : undefined}
+                  // Zonder zichtbare datum blijft die er wel voor schermlezers
+                  // en bij aanwijzen: anders is een stip een stomme knop.
+                  aria-label={soort === 'datum' ? undefined : `Moment ${i + 1}: ${label}`}
                   title={label}
                 >
                   <span className="ax-hit" />
-                  <span className="ax-dot" />
-                  <span
-                    className={`ax-label ${toonLabel ? '' : 'is-hidden'}`}
-                    style={{ color: isActief ? theme.text : labelKleur }}
-                  >
-                    {label}
-                  </span>
+                  {nummers ? (
+                    <span
+                      className={`ax-dot ax-nummer ${toonNummer ? '' : 'is-klein'}`}
+                      style={isActief ? { color: afgeleid(theme).onAccent } : { color: theme.text }}
+                    >
+                      {toonNummer ? i + 1 : ''}
+                    </span>
+                  ) : (
+                    <span className="ax-dot" />
+                  )}
+                  {soort === 'datum' && (
+                    <span
+                      className={`ax-label ${toonLabel ? '' : 'is-hidden'}`}
+                      style={{ color: isActief ? theme.text : labelKleur }}
+                    >
+                      {label}
+                    </span>
+                  )}
                 </button>
               </li>
             )
@@ -94,7 +118,7 @@ export function Axis({
             met het actieve moment. Alleen zichtbaar via de containerregels
             in de opmaak. De klem houdt hem binnen de band, ook bij de
             eerste en de laatste stop. */}
-        {horizontaal && labels[actief] && (
+        {horizontaal && soort === 'datum' && labels[actief] && (
           <span
             className="ax-chipdatum"
             aria-hidden="true"

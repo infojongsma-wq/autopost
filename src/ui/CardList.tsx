@@ -328,6 +328,14 @@ export function CardList({ doc, selectedId, onSelect, onAdd, onDelete, onMove, o
               <span className="cli-thumb-html" aria-hidden="true">
                 &lt;/&gt;
               </span>
+            ) : card.type === 'video' ? (
+              card.videoBron === 'bestand' && card.video?.poster ? (
+                <img src={card.video.poster} alt="" draggable={false} />
+              ) : (
+                <span className="cli-thumb-html" aria-hidden="true">
+                  ▶
+                </span>
+              )
             ) : card.media ? (
               <img src={card.media.src} alt="" draggable={false} />
             ) : (
